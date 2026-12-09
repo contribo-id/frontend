@@ -1,12 +1,29 @@
+import { Link } from '../../../lib/router';
 import { DISCORD_URL, GITHUB_ORG_URL } from '../data';
 import { BrandMark } from './Navbar';
 
-/** Kolom tautan footer. Tautan "#" menunggu halaman aslinya dibuat. */
-const COLUMNS: { title: string; links: [label: string, href: string][] }[] = [
-  { title: 'Platform', links: [['Projects', '#projects'], ['How It Works', '#how-it-works'], ['Discussions', '#discussions'], ['Community', '#community']] },
-  { title: 'Categories', links: [['Web Dev', '#projects'], ['Machine Learning', '#projects'], ['Tools', '#projects'], ['Other', '#projects']] },
+/** Kolom tautan footer. Tautan internal memakai SPA Link, tautan "#" menunggu halaman aslinya. */
+const COLUMNS: { title: string; links: [label: string, href: string, internal?: boolean][] }[] = [
+  {
+    title: 'Platform',
+    links: [
+      ['Projects', '/projects', true],
+      ['How It Works', '/#how-it-works', true],
+      ['Discussions', '/#discussions', true],
+      ['Community', '/#community', true],
+    ],
+  },
+  {
+    title: 'Categories',
+    links: [
+      ['Web Dev', '/projects', true],
+      ['Machine Learning', '/projects', true],
+      ['Tools', '/projects', true],
+      ['Mobile & UI/UX', '/projects', true],
+    ],
+  },
   { title: 'Channels', links: [['GitHub Org', GITHUB_ORG_URL], ['Discord', DISCORD_URL]] },
-  { title: 'Guidelines', links: [['Cara klaim issue', '#how-it-works'], ['Kode etik', '#'], ['Lapor masalah', '#']] },
+  { title: 'Guidelines', links: [['Modul Belajar & Template', '/learn', true], ['Cara kerja', '/#how-it-works', true], ['Pengaturan akun', '/settings', true]] },
 ];
 
 export default function Footer() {
@@ -23,8 +40,14 @@ export default function Footer() {
           <nav key={col.title} aria-label={col.title}>
             <h3 className="text-sm font-bold text-ink">{col.title}</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
-              {col.links.map(([label, href]) => (
-                <li key={label}><a className="transition-colors hover:text-ink" href={href}>{label}</a></li>
+              {col.links.map(([label, href, internal]) => (
+                <li key={label}>
+                  {internal ? (
+                    <Link className="transition-colors hover:text-ink" to={href}>{label}</Link>
+                  ) : (
+                    <a className="transition-colors hover:text-ink" href={href}>{label}</a>
+                  )}
+                </li>
               ))}
             </ul>
           </nav>

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { Link } from '../../../lib/router';
 import { DISCORD_URL } from '../data';
 import { ArrowRightIcon, ChatIcon, CheckIcon } from './Icons';
 import ContributionLoop from './illustrations/ContributionLoop';
@@ -31,18 +32,18 @@ export default function Hero() {
             Pilih issue dari repo open source di GitHub Org Contribo, kerjakan lewat pull request, dan dapat review dari maintainer. PR yang diterima tercatat di profil portofolio yang bisa dicek siapa saja, termasuk rekruter.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#projects" className="group inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-3 font-semibold text-white transition hover:bg-brand-600">
-              Explore Open Projects
+            <Link to="/projects" className="group inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-3 font-semibold text-white transition hover:bg-brand-600">
+              Lihat Proyek Terbuka
               <ArrowRightIcon size={18} className="transition-transform group-hover:translate-x-0.5" />
-            </a>
+            </Link>
             <a href={DISCORD_URL} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 font-semibold text-ink transition hover:border-slate-400">
-              <ChatIcon size={18} /> Join Discord
+              <ChatIcon size={18} /> Gabung Discord
             </a>
           </div>
           <ul className="mt-10 space-y-2.5">
             {HIGHLIGHTS.map((h) => (
               <li key={h} className="flex items-start gap-2.5 text-[15px] text-slate-700">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><CheckIcon size={13} strokeWidth={2.5} /></span>
+                <CheckIcon size={16} strokeWidth={2.2} className="mt-1 shrink-0 text-brand-600" />
                 {h}
               </li>
             ))}

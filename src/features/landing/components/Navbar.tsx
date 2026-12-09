@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from '../../../lib/router';
+import type { AuthUser } from '../../auth/types';
 import { DISCORD_URL } from '../data';
 import { useActiveSection } from '../hooks';
-import { ChatIcon, CloseIcon, MenuIcon } from './Icons';
+import { ChatIcon, CloseIcon, GitHubIcon, MenuIcon } from './Icons';
 
 const LINKS = [
   { href: '#projects', label: 'Projects' },
@@ -44,7 +46,12 @@ export function BrandMark() {
  * - Pil latar bergeser ke menu yang sedang di-hover, lalu kembali ke menu aktif.
  * - Menu aktif (dari scrollspy) berwarna brand dan punya titik kecil di bawahnya.
  */
-export default function Navbar() {
+interface NavbarProps {
+  user?: AuthUser | null;
+  onLogout?: () => void;
+}
+
+export default function Navbar({ user = null, onLogout }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -136,9 +143,40 @@ export default function Navbar() {
           <a href={DISCORD_URL} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100">
             <ChatIcon size={16} /> Discord
           </a>
-          <a href="#projects" onClick={() => setClicked('#projects')} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600">
-            Browse Projects
-          </a>
+          {user ? (
+            <>
+              <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-slate-100">
+                Dashboard
+              </Link>
+              <Link to={`/u/${user.login}`} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-slate-400">
+                {user.avatar_url ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={user.name}
+                    className="h-5 w-5 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
+                    {user.initials}
+                  </span>
+                )}
+                @{user.login}
+              </Link>
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 transition hover:text-ink"
+                >
+                  Keluar
+                </button>
+              )}
+            </>
+          ) : (
+            <Link to="/login" className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600">
+              <GitHubIcon size={15} /> Masuk dengan GitHub
+            </Link>
+          )}
         </div>
 
         <button
@@ -173,17 +211,29 @@ export default function Navbar() {
             );
           })}
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <a href={DISCORD_URL} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">Discord</a>
-            <a
-              href="#projects"
-              onClick={() => {
-                setClicked('#projects');
-                setOpen(false);
-              }}
-              className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white"
-            >
-              Browse Projects
-            </a>
+            {user ? (
+              <>
+                <Link to="/dashboard" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
+                  Dashboard
+                </Link>
+                <Link to={`/u/${user.login}`} onClick={() => setOpen(false)} className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white">
+                  Portofolio Saya
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/projects" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
+                  Katalog
+                </Link>
+                <Link
+                  to="/login"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white"
+                >
+                  Masuk GitHub
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
