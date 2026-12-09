@@ -18,10 +18,9 @@ function StepPreview({ stage }: { stage: number }) {
             <IssueIcon size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             <div>
               <p className="font-semibold text-ink">Tambah dark mode di halaman menu <span className="font-normal text-slate-400">#38</span></p>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-                <span className="rounded-full bg-violet-100 px-2 py-0.5 text-violet-800">good first issue</span>
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">area:web</span>
-              </div>
+              <p className="mt-1 font-mono text-xs text-slate-500">
+                <span className="font-semibold text-emerald-700">good first issue</span> · area:web
+              </p>
               <p className="mt-3 text-sm text-slate-600">Diklaim oleh <b className="text-ink">@alya</b> · berlaku sampai 7 hari</p>
             </div>
           </div>
@@ -61,7 +60,7 @@ function StepPreview({ stage }: { stage: number }) {
             <p className="bg-emerald-50 px-4 py-1 text-emerald-700">+  color: var(--fg);</p>
           </div>
           <div className="space-y-3 border-t border-line p-4 text-sm">
-            <p><b className="text-ink">rafi</b> <span className="rounded bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-white">Maintainer</span><br /><span className="text-slate-600">Sudah benar. Background-nya juga pakai variabel ya, biar konsisten.</span></p>
+            <p><b className="text-ink">rafi</b> <span className="ml-1 font-mono text-xs text-brand-700">· Maintainer</span><br /><span className="text-slate-600">Sudah benar. Background-nya juga pakai variabel ya, biar konsisten.</span></p>
             <p><b className="text-ink">alya</b><br /><span className="text-slate-600">Siap, sudah aku push di commit terakhir.</span></p>
           </div>
         </div>
@@ -69,10 +68,11 @@ function StepPreview({ stage }: { stage: number }) {
     default:
       return (
         <div className="rounded-xl border border-line p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-sm font-semibold text-white"><PullRequestIcon size={15} /> Merged</span>
-            <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-800">contribo:valid</span>
-          </div>
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1.5 text-brand-700"><PullRequestIcon size={15} /> Merged</span>
+            <span className="text-slate-300">·</span>
+            <span className="font-mono text-xs text-emerald-700">contribo:valid</span>
+          </p>
           <p className="mt-3 text-sm text-slate-600">Masuk ke profil portofolio publik:</p>
           <p className="mt-1 font-mono text-sm font-semibold text-ink">contribo.id/u/alya</p>
         </div>

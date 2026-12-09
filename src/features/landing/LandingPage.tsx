@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { AuthUser } from '../auth/types';
 import ClosingCta from './components/ClosingCta';
 import DiscussionShowcase from './components/DiscussionShowcase';
 import Footer from './components/Footer';
@@ -15,7 +16,12 @@ import { THREADS } from './data';
  * State thread forum diangkat ke sini supaya tautan "Diskusi" di kartu project
  * bisa membuka thread project terkait di blok diskusi.
  */
-export default function LandingPage() {
+interface Props {
+  user?: AuthUser | null;
+  onLogout?: () => void;
+}
+
+export default function LandingPage({ user = null, onLogout }: Props) {
   const [activeThread, setActiveThread] = useState(0);
 
   const openDiscussion = (projectSlug: string) => {
@@ -25,7 +31,7 @@ export default function LandingPage() {
 
   return (
     <div className="font-sans text-ink antialiased">
-      <Navbar />
+      <Navbar user={user} onLogout={onLogout} />
       <main>
         <Hero />
         <ProjectDirectory onOpenDiscussion={openDiscussion} />

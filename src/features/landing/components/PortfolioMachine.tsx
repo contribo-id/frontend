@@ -3,6 +3,7 @@ import { useInView, usePrefersReducedMotion } from '../hooks';
 import PortfolioMachineFigure, { type MachinePart } from './illustrations/PortfolioMachineFigure';
 import {
   MAX_CLAIMS,
+  POS,
   canClaim,
   canSubmit,
   claim,
@@ -89,7 +90,7 @@ export default function PortfolioMachine() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [inView, reduced]);
+  }, [inView, reduced, POS.scanX, POS.gateX, POS.pressX, POS.trayX]);
 
   /** Aksi dari pengguna: jeda demo otomatis, lalu terapkan perubahan. */
   const act = (next: MachineState) => {

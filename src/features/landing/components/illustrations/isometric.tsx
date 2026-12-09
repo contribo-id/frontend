@@ -24,17 +24,20 @@ export function points(...vs: Vec3[]): string {
 
 /** Bahan: warna tiga sisi balok (atas, kiri, kanan). */
 export const MATERIALS = {
-  base: { top: '#fbfaf7', left: '#ebe9e3', right: '#dcd9d1' },
-  steel: { top: '#f1f2f5', left: '#d7dae2', right: '#bcc1cc' },
-  belt: { top: '#2b2e3a', left: '#1d2029', right: '#15171f' },
-  brand: { top: '#a29bf8', left: '#5b50e6', right: '#4a3fd4' },
-  card: { top: '#ffffff', left: '#e4e3df', right: '#cfccc4' },
-  amber: { top: '#fde68a', left: '#f2b53a', right: '#d9961a' },
+  base: { top: '#fcfbf9', left: '#eeece6', right: '#dfdcd3' },
+  steel: { top: '#f4f5f8', left: '#dfe3ec', right: '#c4cad8' },
+  darkSteel: { top: '#474d61', left: '#343949', right: '#232734' },
+  belt: { top: '#2b2f3d', left: '#1e212c', right: '#15171f' },
+  brand: { top: '#a7a0fa', left: '#5b50e6', right: '#483dc9' },
+  brandSoft: { top: '#f0f0ff', left: '#dfe0fe', right: '#c7c5fa' },
+  card: { top: '#ffffff', left: '#eae9e4', right: '#d5d2ca' },
+  amber: { top: '#fde68a', left: '#f5b83d', right: '#d9961a' },
+  amberSoft: { top: '#fef9e7', left: '#fde9b2', right: '#f6d57a' },
 } as const;
 
 export type Material = keyof typeof MATERIALS;
 
-const INK = '#15171f';
+const INK = '#232635';
 const HIGHLIGHT = '#5b50e6';
 
 interface BoxProps {
@@ -54,7 +57,7 @@ interface BoxProps {
 export function Box({ x, y, z, w, d, h, material, highlighted = false }: BoxProps) {
   const m = MATERIALS[material];
   return (
-    <g stroke={highlighted ? HIGHLIGHT : INK} strokeWidth={highlighted ? 1.5 : 0.8} strokeLinejoin="round">
+    <g stroke={highlighted ? HIGHLIGHT : INK} strokeWidth={highlighted ? 1.4 : 0.75} strokeLinejoin="round">
       <polygon points={points([x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h])} fill={m.left} />
       <polygon points={points([x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h])} fill={m.right} />
       <polygon points={points([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h])} fill={m.top} />

@@ -11,20 +11,20 @@
 export const MAX_CLAIMS = 2;
 
 /** Kecepatan sabuk (satuan dunia per detik) dan jarak garis sabuk. */
-export const BELT_SPEED = 2.4;
+export const BELT_SPEED = 2.8;
 export const STRIPE_GAP = 0.7;
 
 /** Posisi penting di sepanjang sabuk (sumbu x) dan di tempat sampah/baki. */
 export const POS = {
   spawnX: 1.4,
-  scanX: 5,
-  gateX: 6.3,
-  pressX: 10.1,
-  trayX: 12,
+  scanX: 4.8,
+  gateX: 8.4,
+  pressX: 11.8,
+  trayX: 14.0,
   beltY: 1.5,
   beltTopZ: 0.75,
-  binY: 4.1,
-  binTopZ: 0.5,
+  binY: 4.2,
+  binTopZ: 0.38,
   cardHeight: 0.14,
 } as const;
 
@@ -132,14 +132,20 @@ export function step(m: MachineState, dt: number): void {
     case 'push': {
       const k = Math.min(1, tok.t / 0.5);
       m.pusher = ease(k);
-      tok.y = POS.beltY + 1.1 * m.pusher;
+      tok.x = POS.gateX;
+      tok.y = POS.beltY + 1.05 * m.pusher;
+      // Mulai turun sedikit saat tepi kartu sudah melewati ujung sabuk (y > 2.4).
+      tok.z = tok.y > 2.4 ? POS.beltTopZ - (tok.y - 2.4) * 0.32 : POS.beltTopZ;
       if (k >= 1) enter('fall');
       break;
     }
     case 'fall': {
       const k = Math.min(1, tok.t / 0.45);
-      tok.y = POS.beltY + 1.1 + (POS.binY - POS.beltY - 1.1) * k;
-      tok.z = POS.beltTopZ + (binStackZ(m.rejected) - POS.beltTopZ) * k * k;
+      const startY = POS.beltY + 1.05;
+      const startZ = POS.beltTopZ - (startY - 2.4) * 0.32;
+      tok.x = POS.gateX;
+      tok.y = startY + (POS.binY - startY) * k;
+      tok.z = startZ + (binStackZ(m.rejected) - startZ) * k;
       if (k >= 1) {
         m.rejected += 1;
         m.token = null;
@@ -161,7 +167,7 @@ export function step(m: MachineState, dt: number): void {
     }
     case 'toTray': {
       const arrived = moveTo(POS.trayX);
-      const onTray = Math.min(1, Math.max(0, (tok.x - 11.2) / 0.8));
+      const onTray = Math.min(1, Math.max(0, (tok.x - (POS.trayX - 0.9)) / 0.9));
       tok.z = POS.beltTopZ + (trayStackZ(m.verified) - POS.beltTopZ) * onTray;
       if (arrived) {
         m.verified += 1;
