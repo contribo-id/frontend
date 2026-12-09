@@ -112,6 +112,13 @@ body { background: #fff; color: var(--color-ink); }
   to { transform: scaleX(1); }
 }
 
+/* Sheet mobile yang naik dari bawah layar (halaman detail project). */
+.sheet-up { animation: sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
 /* Hormati pengguna yang meminta gerakan minimal. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

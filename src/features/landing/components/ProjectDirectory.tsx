@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { CATEGORIES, CATEGORY_STYLE, GITHUB_ORG_URL, PROJECTS, type CategoryFilter } from '../data';
 import { ArrowRightIcon, GitHubIcon } from './Icons';
 import Reveal from './Reveal';
+import { Link } from '../../../lib/router';
 
 interface Props {
   /** Dipanggil saat tautan "Diskusi" pada kartu diklik, dengan slug project-nya. */
@@ -68,7 +69,9 @@ export default function ProjectDirectory({ onOpenDiscussion }: Props) {
                   </span>
                 </div>
 
-                <h3 className="mt-4 text-lg font-bold text-ink">{p.name}</h3>
+                <h3 className="mt-4 text-lg font-bold text-ink">
+                  <Link to={`/projects/${p.slug}`} className="hover:text-brand-600">{p.name}</Link>
+                </h3>
                 <p className="mt-0.5 font-mono text-xs text-slate-500">contribo-id/{p.slug}</p>
                 <p className="mt-3 flex-1 text-[15px] leading-relaxed text-slate-600">{p.summary}</p>
 
@@ -84,13 +87,12 @@ export default function ProjectDirectory({ onOpenDiscussion }: Props) {
                     <GitHubIcon size={15} /> Repo
                   </a>
                   <a className="text-slate-600 hover:text-brand-600" href={GITHUB_ORG_URL}>Org</a>
-                  <a
-                    className="ml-auto inline-flex items-center gap-1 text-brand-600 hover:text-brand-700"
-                    href="#discussions"
-                    onClick={() => onOpenDiscussion(p.slug)}
-                  >
-                    Diskusi <ArrowRightIcon size={15} className="transition-transform group-hover:translate-x-0.5" />
+                  <a className="text-slate-600 hover:text-brand-600" href="#discussions" onClick={() => onOpenDiscussion(p.slug)}>
+                    Diskusi
                   </a>
+                  <Link to={`/projects/${p.slug}`} className="ml-auto inline-flex items-center gap-1 text-brand-600 hover:text-brand-700">
+                    Detail <ArrowRightIcon size={15} className="transition-transform group-hover:translate-x-0.5" />
+                  </Link>
                 </div>
               </article>
             );

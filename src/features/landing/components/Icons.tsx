@@ -106,3 +106,38 @@ export function BadgeIcon(props: IconProps) {
     </Base>
   );
 }
+
+export function SendIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 12 20 4l-6 16-3-7-7-1z" />
+      <path d="m11 13 3-3" />
+    </Base>
+  );
+}
+
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M19 12H5m5-5-5 5 5 5" />
+    </Base>
+  );
+}
+
+export function ClockIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </Base>
+  );
+}
+
+export function BookIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M5 4.5h9a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z" />
+      <path d="M5 16.5a3 3 0 0 1 3-3h9" />
+    </Base>
+  );
+}
