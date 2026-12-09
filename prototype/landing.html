@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contribo — Bangun portofolio dari project nyata, bareng-bareng</title>
+  <meta name="description" content="Komunitas mahasiswa untuk berkontribusi ke project open source nyata di GitHub, lengkap dengan forum dan Discord." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <!-- Prototipe saja: Tailwind via CDN. Versi produksi memakai Tailwind dari Vite. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] },
+          colors: { brand: { 50:'#f1f0ff',100:'#e4e2ff',200:'#cdc9ff',300:'#aaa3ff',400:'#8a7dff',500:'#6d5bf7',600:'#5b43ea',700:'#4c35cf',800:'#3f2fa8',900:'#2a2070' } },
+          boxShadow: { soft: '0 1px 2px rgba(30,20,90,.06), 0 8px 24px -8px rgba(30,20,90,.12)' },
+        },
+      },
+    };
+  </script>
+  <style>
+    .dots { background-image: radial-gradient(#cdc9ff 1.2px, transparent 1.2px); background-size: 22px 22px; }
+    .float { animation: float 6s ease-in-out infinite; }
+    @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+    .fade-in { animation: fade .35s ease both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+    @media (prefers-reduced-motion: reduce) { .float, .fade-in { animation: none } html { scroll-behavior: auto } }
+  </style>
+</head>
+<body class="bg-white text-slate-800 font-sans antialiased">
+
+  <!-- 1. NAVBAR -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur">
+    <nav class="mx-auto flex max-w-6xl items-center justify-between px-5 py-3" aria-label="Navigasi utama">
+      <a href="#" class="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+        <span class="grid h-8 w-8 place-items-center rounded-xl bg-brand-600 font-mono text-sm text-white">&lt;/&gt;</span>
+        contribo<span class="text-brand-600">.id</span>
+      </a>
+      <ul class="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
+        <li><a class="hover:text-brand-600" href="#project">Jelajah Project</a></li>
+        <li><a class="hover:text-brand-600" href="#alur">Cara Kontribusi</a></li>
+        <li><a class="hover:text-brand-600" href="#forum">Forum &amp; Discord</a></li>
+        <li><a class="hover:text-brand-600" href="#tentang">Tentang</a></li>
+      </ul>
+      <div class="hidden items-center gap-2 md:flex">
+        <a href="#" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:border-brand-400 hover:text-brand-700">Join Discord</a>
+        <a href="#project" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-brand-700">Mulai Kontribusi</a>
+      </div>
+      <button id="menuBtn" class="rounded-lg p-2 md:hidden" aria-label="Buka menu" aria-expanded="false" aria-controls="mobileMenu">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </nav>
+    <div id="mobileMenu" class="hidden border-t border-slate-200 bg-white px-5 pb-4 md:hidden">
+      <a class="block py-2.5 font-semibold" href="#project">Jelajah Project</a>
+      <a class="block py-2.5 font-semibold" href="#alur">Cara Kontribusi</a>
+      <a class="block py-2.5 font-semibold" href="#forum">Forum &amp; Discord</a>
+      <a class="block py-2.5 font-semibold" href="#tentang">Tentang</a>
+      <div class="mt-2 flex gap-2">
+        <a href="#" class="flex-1 rounded-xl border border-slate-300 py-2 text-center text-sm font-semibold">Join Discord</a>
+        <a href="#project" class="flex-1 rounded-xl bg-brand-600 py-2 text-center text-sm font-semibold text-white">Mulai Kontribusi</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. HERO -->
+    <section class="relative overflow-hidden bg-gradient-to-b from-brand-50 to-white">
+      <div class="dots absolute inset-0 opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"></div>
+      <div class="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:py-24">
+        <div>
+          <span class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-bold text-brand-700">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span> Komunitas mahasiswa · gratis selamanya
+          </span>
+          <h1 class="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
+            Lulus bawa <span class="text-brand-600">project nyata</span>, bukan cuma ijazah.
+          </h1>
+          <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
+            Kontribusi langsung ke repository GitHub yang beneran dipakai orang. Mulai dari <em>first issue</em>, kirim <em>pull request</em> pertamamu, dan kumpulkan portofolio yang bisa dibuktikan — sambil belajar bareng teman seperjuangan.
+          </p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="#project" class="rounded-xl bg-brand-600 px-6 py-3 font-bold text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-brand-700">Jelajah Project Terbuka</a>
+            <a href="#" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold transition hover:border-brand-400 hover:text-brand-700">Gabung Discord</a>
+          </div>
+          <dl class="mt-10 grid max-w-md grid-cols-3 gap-4">
+            <div><dt class="text-xs font-semibold text-slate-500">Project aktif</dt><dd class="text-2xl font-extrabold" data-count="12">0</dd></div>
+            <div><dt class="text-xs font-semibold text-slate-500">Kategori</dt><dd class="text-2xl font-extrabold" data-count="4">0</dd></div>
+            <div><dt class="text-xs font-semibold text-slate-500">Jalur kontribusi</dt><dd class="text-2xl font-extrabold" data-count="3">0</dd></div>
+          </dl>
+        </div>
+
+        <!-- Kartu visual hero -->
+        <div class="relative mx-auto w-full max-w-md" aria-hidden="true">
+          <div class="float rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+              <span class="h-3 w-3 rounded-full bg-rose-300"></span><span class="h-3 w-3 rounded-full bg-amber-300"></span><span class="h-3 w-3 rounded-full bg-emerald-300"></span>
+              <span class="ml-2 font-mono">contribo-id / kopi-kita</span>
+            </div>
+            <div class="mt-4 rounded-2xl bg-brand-50 p-4">
+              <p class="text-xs font-bold uppercase tracking-wide text-brand-700">Pull request #42</p>
+              <p class="mt-1 font-bold">Tambah dark mode di halaman menu</p>
+              <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-700">✓ Approved</span>
+                <span class="rounded-full bg-white px-2.5 py-1 text-slate-600">good first issue</span>
+                <span class="rounded-full bg-white px-2.5 py-1 text-slate-600">React</span>
+              </div>
+            </div>
+            <ol class="mt-4 space-y-3 text-sm">
+              <li class="flex items-center gap-3"><span class="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">A</span><span><b>Alya</b> klaim issue #38</span></li>
+              <li class="flex items-center gap-3"><span class="grid h-7 w-7 place-items-center rounded-full bg-cyan-500 text-xs font-bold text-white">R</span><span><b>Rafi</b> me-review kodemu 🎉</span></li>
+              <li class="flex items-center gap-3"><span class="grid h-7 w-7 place-items-center rounded-full bg-amber-400 text-xs font-bold text-white">D</span><span><b>Dina</b> merge &amp; badge terbuka 🏅</span></li>
+            </ol>
+          </div>
+          <span class="absolute -left-4 -top-4 rotate-[-6deg] rounded-xl bg-cyan-100 px-3 py-1.5 text-xs font-bold text-cyan-800 shadow-soft">Machine Learning</span>
+          <span class="absolute -right-3 top-24 rotate-[5deg] rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-soft">Web Dev</span>
+          <span class="absolute -bottom-4 left-10 rotate-[-3deg] rounded-xl bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800 shadow-soft">Tools &amp; CLI</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PROJECT EXPLORER -->
+    <section id="project" class="mx-auto max-w-6xl scroll-mt-16 px-5 py-20">
+      <div class="max-w-2xl">
+        <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Pilih project, <span class="text-brand-600">langsung gas.</span></h2>
+        <p class="mt-3 text-lg text-slate-600">Semua project terbuka untuk mahasiswa. Filter sesuai minat atau stack-mu, lalu cari issue yang cocok.</p>
+      </div>
+
+      <div class="mt-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div id="filters" class="flex flex-wrap gap-2" role="group" aria-label="Filter kategori"></div>
+        <label class="relative block md:w-64">
+          <span class="sr-only">Cari project</span>
+          <input id="search" type="search" placeholder="Cari project atau stack…" class="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-4 pr-3 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100" />
+        </label>
+      </div>
+
+      <p id="resultInfo" class="mt-5 text-sm font-semibold text-slate-500" aria-live="polite"></p>
+      <div id="grid" class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div id="empty" class="mt-6 hidden rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+        Belum ada project yang cocok. Coba kata kunci lain, atau <a class="font-semibold text-brand-600 underline" href="#forum">usulkan project baru di forum</a>.
+      </div>
+    </section>
+
+    <!-- 4. ALUR & FORUM -->
+    <section id="alur" class="scroll-mt-16 bg-slate-50 py-20">
+      <div class="mx-auto max-w-6xl space-y-24 px-5">
+
+        <!-- Blok A -->
+        <div class="grid items-center gap-12 md:grid-cols-2">
+          <div>
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-600">Kontribusi nyata</p>
+            <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Dari klik “fork” sampai masuk portofolio.</h2>
+            <p class="mt-4 leading-relaxed text-slate-600">Semua project hidup di GitHub Organization kami. Kamu bekerja dengan alur yang sama seperti di perusahaan teknologi: branch, pull request, code review, lalu merge.</p>
+            <ol id="stepList" class="mt-6 space-y-2" aria-label="Langkah kontribusi"></ol>
+            <a href="https://github.com/contribo-id" class="mt-6 inline-flex items-center gap-2 font-bold text-brand-700 hover:underline">Lihat GitHub Organization →</a>
+          </div>
+          <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
+            <div id="stepPanel" class="fade-in min-h-[270px]"></div>
+          </div>
+        </div>
+
+        <!-- Blok B -->
+        <div id="forum" class="grid scroll-mt-20 items-center gap-12 md:grid-cols-2">
+          <div class="order-2 rounded-3xl border border-slate-200 bg-white p-5 shadow-soft md:order-1">
+            <div class="flex flex-wrap gap-2" role="tablist" aria-label="Thread diskusi" id="threadTabs"></div>
+            <div id="threadPanel" role="tabpanel" class="fade-in mt-4 min-h-[250px]"></div>
+          </div>
+          <div class="order-1 md:order-2">
+            <p class="text-sm font-bold uppercase tracking-wider text-brand-600">Koordinasi santai</p>
+            <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Nyangkut? Tanya aja, nggak ada pertanyaan bodoh.</h2>
+            <p class="mt-4 leading-relaxed text-slate-600">Diskusi per project ada di forum website: cocok buat tanya arsitektur, minta saran, atau cari tim. Butuh ngobrol cepat? Mampir ke voice dan text channel di Discord.</p>
+            <ul class="mt-6 space-y-3 text-slate-700">
+              <li class="flex gap-3"><span class="mt-0.5 text-brand-600">●</span> Thread forum terhubung ke tiap project</li>
+              <li class="flex gap-3"><span class="mt-0.5 text-brand-600">●</span> Office hours bareng maintainer tiap pekan</li>
+              <li class="flex gap-3"><span class="mt-0.5 text-brand-600">●</span> Channel Discord per bidang: web, ML, tools, UI</li>
+            </ul>
+            <a href="#" class="mt-6 inline-block rounded-xl bg-brand-600 px-5 py-3 font-bold text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-brand-700">Gabung Discord</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. BENEFIT -->
+    <section id="tentang" class="mx-auto max-w-6xl scroll-mt-16 px-5 py-20">
+      <h2 class="text-center text-3xl font-extrabold tracking-tight sm:text-4xl">Kenapa gabung Contribo?</h2>
+      <div class="mt-12 grid gap-6 md:grid-cols-3">
+        <article class="rounded-3xl border border-slate-200 p-7 transition hover:-translate-y-1 hover:shadow-soft">
+          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-brand-100 text-2xl">🏆</div>
+          <h3 class="mt-5 text-xl font-bold">Portofolio terbukti di dunia nyata</h3>
+          <p class="mt-2 leading-relaxed text-slate-600">PR yang di-merge dan disahkan maintainer jadi bukti kontribusimu. Rekruter bisa lihat sendiri di profil publikmu.</p>
+        </article>
+        <article class="rounded-3xl border border-slate-200 p-7 transition hover:-translate-y-1 hover:shadow-soft">
+          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-cyan-100 text-2xl">🤝</div>
+          <h3 class="mt-5 text-xl font-bold">Belajar bareng &amp; saling review</h3>
+          <p class="mt-2 leading-relaxed text-slate-600">Code review bukan ujian. Kamu dapat masukan yang membangun, dan lama-lama ikut me-review kontribusi temanmu.</p>
+        </article>
+        <article class="rounded-3xl border border-slate-200 p-7 transition hover:-translate-y-1 hover:shadow-soft">
+          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-2xl">💬</div>
+          <h3 class="mt-5 text-xl font-bold">Komunitas suportif, anti-ghosting</h3>
+          <p class="mt-2 leading-relaxed text-slate-600">Pertanyaanmu dijawab, PR-mu di-review. Klaim issue punya batas waktu supaya project tetap bergerak.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. CTA -->
+    <section class="px-5 pb-20">
+      <div class="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-700 px-6 py-14 text-center text-white sm:px-12">
+        <div class="dots absolute inset-0 opacity-10" aria-hidden="true"></div>
+        <div class="relative">
+          <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">PR pertamamu cuma sejauh satu issue lagi.</h2>
+          <p class="mx-auto mt-4 max-w-xl text-lg text-brand-100">Mulai hari ini. Nggak perlu jago dulu, yang penting mau mulai.</p>
+          <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href="https://github.com/contribo-id" class="rounded-xl bg-white px-6 py-3 font-bold text-brand-800 transition hover:-translate-y-0.5">Buka GitHub Organization</a>
+            <a href="#" class="rounded-xl border border-white/40 px-6 py-3 font-bold transition hover:bg-white/10">Gabung Discord</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 7. FOOTER -->
+  <footer class="border-t border-slate-200 bg-slate-50">
+    <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="lg:col-span-2">
+        <p class="text-lg font-extrabold">contribo<span class="text-brand-600">.id</span></p>
+        <p class="mt-3 max-w-xs text-sm leading-relaxed text-slate-600">Komunitas mahasiswa untuk membangun portofolio lewat kontribusi project nyata.</p>
+      </div>
+      <nav aria-label="Komunitas"><h3 class="text-sm font-bold">Komunitas</h3><ul class="mt-3 space-y-2 text-sm text-slate-600"><li><a class="hover:text-brand-600" href="#tentang">Tentang</a></li><li><a class="hover:text-brand-600" href="#forum">Forum</a></li><li><a class="hover:text-brand-600" href="#">Kode etik</a></li></ul></nav>
+      <nav aria-label="Kategori project"><h3 class="text-sm font-bold">Kategori project</h3><ul class="mt-3 space-y-2 text-sm text-slate-600"><li><a class="hover:text-brand-600" href="#project">Web Dev</a></li><li><a class="hover:text-brand-600" href="#project">Machine Learning</a></li><li><a class="hover:text-brand-600" href="#project">Tools &amp; CLI</a></li><li><a class="hover:text-brand-600" href="#project">UI / Mobile</a></li></ul></nav>
+      <nav aria-label="Kanal"><h3 class="text-sm font-bold">Kanal &amp; panduan</h3><ul class="mt-3 space-y-2 text-sm text-slate-600"><li><a class="hover:text-brand-600" href="https://github.com/contribo-id">GitHub Org</a></li><li><a class="hover:text-brand-600" href="#">Discord</a></li><li><a class="hover:text-brand-600" href="#alur">Cara kontribusi</a></li></ul></nav>
+    </div>
+    <div class="border-t border-slate-200 py-5 text-center text-xs text-slate-500">© <span id="year"></span> Contribo. Dibuat mahasiswa, untuk mahasiswa.</div>
+  </footer>
+
+  <script>
+    // ---- Data dummy (contoh; ganti dengan data dari API saat dipasang di aplikasi) ----
+    const ORG = 'https://github.com/contribo-id';
+    const CATEGORIES = [
+      { id: 'all', label: 'Semua' }, { id: 'web', label: 'Web Dev' }, { id: 'ml', label: 'Machine Learning' },
+      { id: 'tools', label: 'Tools & CLI' }, { id: 'ui', label: 'UI / Mobile' },
+    ];
+    const TAG_STYLE = { web: 'bg-amber-100 text-amber-800', ml: 'bg-cyan-100 text-cyan-800', tools: 'bg-emerald-100 text-emerald-800', ui: 'bg-pink-100 text-pink-800' };
+    const PROJECTS = [
+      { name: 'kopi-kita', cat: 'web', level: 'Beginner Friendly', issues: 8, stack: ['React', 'TypeScript', 'Tailwind'], desc: 'Aplikasi pesan kopi untuk UMKM kampus, lengkap dengan menu dan keranjang.' },
+      { name: 'jadwal-kuliah-api', cat: 'web', level: 'Intermediate', issues: 5, stack: ['Laravel', 'MySQL'], desc: 'REST API untuk sinkronisasi jadwal kuliah antar fakultas.' },
+      { name: 'deteksi-hoaks-id', cat: 'ml', level: 'Intermediate', issues: 6, stack: ['Python', 'scikit-learn'], desc: 'Model klasifikasi berita hoaks berbahasa Indonesia dengan dataset terbuka.' },
+      { name: 'sampah-vision', cat: 'ml', level: 'Beginner Friendly', issues: 4, stack: ['Python', 'PyTorch'], desc: 'Klasifikasi jenis sampah dari foto supaya daur ulang lebih mudah.' },
+      { name: 'gitbuddy-cli', cat: 'tools', level: 'Beginner Friendly', issues: 9, stack: ['Node.js', 'CLI'], desc: 'CLI kecil yang membantu pemula menulis commit message dan membuat branch.' },
+      { name: 'docs-lint', cat: 'tools', level: 'Intermediate', issues: 3, stack: ['Go', 'GitHub Actions'], desc: 'Linter dokumentasi Markdown untuk menjaga README tetap rapi.' },
+      { name: 'kampus-app', cat: 'ui', level: 'Intermediate', issues: 7, stack: ['Flutter', 'Dart'], desc: 'Aplikasi mobile info kampus: agenda, peta gedung, dan pengumuman.' },
+      { name: 'design-kit-mahasiswa', cat: 'ui', level: 'Beginner Friendly', issues: 10, stack: ['Figma', 'Storybook'], desc: 'Kumpulan komponen UI terbuka yang dipakai bersama oleh project lain.' },
+    ];
+    const STEPS = [
+      { t: 'Pilih project & issue', d: 'Cari issue bertanda good first issue di project yang kamu suka.', code: ['$ gh issue list --label "good first issue"', '#38  Tambah dark mode di halaman menu', '#41  Perbaiki typo di README'] },
+      { t: 'Klaim, fork & branch', d: 'Klaim issue (maks. 2 aktif, 7 hari), fork repo, lalu buat branch.', code: ['$ gh repo fork contribo-id/kopi-kita --clone', '$ git checkout -b feat/dark-mode-menu'] },
+      { t: 'Kirim pull request', d: 'Commit, push, lalu buka PR dan tulis Closes #38 di deskripsi.', code: ['$ git commit -m "feat: dark mode halaman menu"', '$ git push -u origin feat/dark-mode-menu', '$ gh pr create --title "Tambah dark mode" --body "Closes #38"'] },
+      { t: 'Review & merge', d: 'Maintainer dan teman lain memberi masukan. Revisi sampai disetujui.', code: ['Rafi: Bagus! Tolong pakai variabel warna yang ada ya.', 'Alya: Siap, sudah diperbarui ✅', 'Dina: Approved & merged 🎉'] },
+      { t: 'Masuk portofolio', d: 'PR yang merged dan disahkan maintainer tampil sebagai kontribusi terverifikasi.', code: ['✓ Kontribusi terverifikasi', '🏅 Badge: Kontribusi Pertama', 'Profil publik: contribo.id/u/alya'] },
+    ];
+    const THREADS = [
+      { tab: 'Arsitektur', title: 'Sebaiknya state keranjang pakai Context atau Zustand?', project: 'kopi-kita', replies: [['Alya', 'Mulai dari Context dulu, nanti pindah kalau mulai berat. Setuju?', 'bg-brand-600'], ['Rafi', 'Setuju. Pastikan selector-nya dipisah supaya gampang migrasi.', 'bg-cyan-500'], ['Dina', 'Aku buatin contoh PR kecilnya ya 👍', 'bg-amber-400']] },
+      { tab: 'Cari tim', title: 'Butuh 2 orang untuk fitur notifikasi di kampus-app', project: 'kampus-app', replies: [['Bima', 'Aku bisa bantu sisi Flutter, udah pernah pakai FCM.', 'bg-emerald-500'], ['Sari', 'Aku ambil desain UI-nya. Boleh ketemu di Discord malam ini?', 'bg-pink-500']] },
+      { tab: 'Tanya pemula', title: 'Pertama kali PR, bingung conflict di package-lock.json', project: 'gitbuddy-cli', replies: [['Rafi', 'Tenang, itu umum! Rebase ke main lalu jalankan npm install ulang.', 'bg-cyan-500'], ['Nadia', 'Berhasil, makasih! PR-ku sudah bisa di-merge 🎉', 'bg-brand-600']] },
+    ];
+
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ---- Navbar mobile ----
+    $('#menuBtn').addEventListener('click', (e) => {
+      const open = $('#mobileMenu').classList.toggle('hidden') === false;
+      e.currentTarget.setAttribute('aria-expanded', String(open));
+    });
+    $('#year').textContent = new Date().getFullYear();
+
+    // ---- Hitung naik quick stats ----
+    document.querySelectorAll('[data-count]').forEach((el) => {
+      const to = +el.dataset.count; let n = 0;
+      const tick = () => { n += Math.max(1, Math.ceil(to / 20)); el.textContent = Math.min(n, to) + (n >= to ? '+' : ''); if (n < to) requestAnimationFrame(tick); };
+      tick();
+    });
+
+    // ---- Project explorer ----
+    let activeCat = 'all';
+    const filters = $('#filters');
+    filters.innerHTML = CATEGORIES.map((c) => `<button data-cat="${c.id}" class="rounded-full border px-4 py-2 text-sm font-semibold transition" aria-pressed="false">${c.label}</button>`).join('');
+    filters.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { activeCat = b.dataset.cat; renderProjects(); } });
+    $('#search').addEventListener('input', renderProjects);
+
+    function renderProjects() {
+      filters.querySelectorAll('button').forEach((b) => {
+        const on = b.dataset.cat === activeCat;
+        b.setAttribute('aria-pressed', on);
+        b.className = 'rounded-full border px-4 py-2 text-sm font-semibold transition ' + (on ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-brand-400');
+      });
+      const q = $('#search').value.trim().toLowerCase();
+      const list = PROJECTS.filter((p) => (activeCat === 'all' || p.cat === activeCat) &&
+        (!q || (p.name + p.desc + p.stack.join(' ')).toLowerCase().includes(q)));
+      $('#resultInfo').textContent = `${list.length} project ditemukan`;
+      $('#empty').classList.toggle('hidden', list.length > 0);
+      $('#grid').innerHTML = list.map((p) => {
+        const catLabel = CATEGORIES.find((c) => c.id === p.cat).label;
+        const begin = p.level.startsWith('Beginner');
+        return `<article class="fade-in flex flex-col rounded-3xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-soft">
+          <div class="flex items-center justify-between gap-2">
+            <span class="rounded-full px-3 py-1 text-xs font-bold ${TAG_STYLE[p.cat]}">${catLabel}</span>
+            <span class="text-xs font-bold ${begin ? 'text-emerald-600' : 'text-amber-600'}">${p.level}</span>
+          </div>
+          <h3 class="mt-4 font-mono text-lg font-bold">${esc(p.name)}</h3>
+          <p class="mt-2 flex-1 text-sm leading-relaxed text-slate-600">${esc(p.desc)}</p>
+          <div class="mt-4 flex flex-wrap gap-1.5">${p.stack.map((s) => `<span class="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">${esc(s)}</span>`).join('')}</div>
+          <p class="mt-4 text-sm font-semibold text-slate-700"><span class="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-400"></span>${p.issues} issue terbuka</p>
+          <div class="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center text-xs font-bold">
+            <a class="rounded-lg bg-slate-900 py-2 text-white hover:bg-slate-700" href="${ORG}/${p.name}">Repo</a>
+            <a class="rounded-lg border border-slate-300 py-2 hover:border-brand-400" href="${ORG}">Org</a>
+            <a class="rounded-lg bg-brand-50 py-2 text-brand-700 hover:bg-brand-100" href="#forum" data-thread="${esc(p.name)}">Diskusi</a>
+          </div></article>`;
+      }).join('');
+    }
+    renderProjects();
+    // Tombol "Diskusi" membuka thread project terkait bila ada.
+    $('#grid').addEventListener('click', (e) => {
+      const a = e.target.closest('[data-thread]'); if (!a) return;
+      const i = THREADS.findIndex((t) => t.project === a.dataset.thread); if (i >= 0) showThread(i);
+    });
+
+    // ---- Alur kontribusi (tab langkah) ----
+    function showStep(i) {
+      document.querySelectorAll('#stepList button').forEach((b, k) => {
+        const on = k === i; b.setAttribute('aria-current', on ? 'step' : 'false');
+        b.className = 'flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition ' + (on ? 'border-brand-400 bg-white shadow-soft' : 'border-transparent hover:bg-white');
+      });
+      const s = STEPS[i];
+      const panel = $('#stepPanel'); panel.classList.remove('fade-in'); void panel.offsetWidth; panel.classList.add('fade-in');
+      panel.innerHTML = `<p class="text-xs font-bold uppercase tracking-wide text-brand-600">Langkah ${i + 1} dari ${STEPS.length}</p>
+        <h3 class="mt-1 text-xl font-bold">${esc(s.t)}</h3><p class="mt-1 text-sm text-slate-600">${esc(s.d)}</p>
+        <pre class="mt-4 overflow-x-auto rounded-2xl bg-slate-900 p-4 font-mono text-[13px] leading-relaxed text-slate-100"><code>${s.code.map(esc).join('\n')}</code></pre>`;
+    }
+    $('#stepList').innerHTML = STEPS.map((s, i) => `<li><button data-i="${i}"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">${i + 1}</span><span class="font-semibold">${esc(s.t)}</span></button></li>`).join('');
+    $('#stepList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showStep(+b.dataset.i); });
+    showStep(0);
+
+    // ---- Preview forum (tab thread) ----
+    $('#threadTabs').innerHTML = THREADS.map((t, i) => `<button role="tab" data-i="${i}" class="rounded-full border px-3.5 py-1.5 text-sm font-semibold transition">${esc(t.tab)}</button>`).join('');
+    $('#threadTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showThread(+b.dataset.i); });
+    function showThread(i) {
+      document.querySelectorAll('#threadTabs button').forEach((b, k) => {
+        const on = k === i; b.setAttribute('aria-selected', on);
+        b.className = 'rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ' + (on ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 hover:border-brand-400');
+      });
+      const t = THREADS[i];
+      const panel = $('#threadPanel'); panel.classList.remove('fade-in'); void panel.offsetWidth; panel.classList.add('fade-in');
+      panel.innerHTML = `<p class="font-mono text-xs font-bold text-brand-600">contribo-id / ${esc(t.project)}</p>
+        <h3 class="mt-1 text-lg font-bold leading-snug">${esc(t.title)}</h3>
+        <ul class="mt-4 space-y-3">${t.replies.map(([n, m, c]) => `<li class="flex gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold text-white ${c}">${esc(n[0])}</span><div class="rounded-2xl rounded-tl-sm bg-slate-100 px-4 py-2.5 text-sm"><b>${esc(n)}</b><p class="text-slate-700">${esc(m)}</p></div></li>`).join('')}</ul>`;
+    }
+    showThread(0);
+  </script>
+</body>
+</html>

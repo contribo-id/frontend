@@ -1,0 +1,19 @@
+# Development contribo-web. Jalankan: docker compose up -d --build
+services:
+  contribo-web:
+    container_name: contribo-web
+    build: .
+    ports:
+      # Port harus 5173: CORS dan SANCTUM_STATEFUL_DOMAINS backend hanya mengizinkan origin ini.
+      - "5173:5173"
+    volumes:
+      - .:/app
+      # Pisahkan node_modules agar binary Linux tidak bercampur dengan folder Windows.
+      - node_modules:/app/node_modules
+    environment:
+      # Bind mount Windows tidak mengirim event file; polling membuat HMR tetap jalan.
+      - CHOKIDAR_USEPOLLING=true
+    restart: unless-stopped
+
+volumes:
+  node_modules:

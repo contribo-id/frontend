@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+/*
+ * Tema Contribo.
+ * Prinsip: permukaan putih/netral, garis 1px, satu warna aksen (brand) yang datar
+ * tanpa gradien, teks "ink" untuk judul dan slate untuk teks sekunder.
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink: #15171f;
+  --color-paper: #faf9f6;
+  --color-line: #e4e3df;
+
+  --color-brand-50: #f0f0ff;
+  --color-brand-100: #e2e1fd;
+  --color-brand-200: #c7c5fa;
+  --color-brand-500: #5b50e6;
+  --color-brand-600: #4a3fd4;
+  --color-brand-700: #3c33b0;
+}
+
+html { scroll-behavior: smooth; }
+body { background: #fff; color: var(--color-ink); }
+
+/* ------------------------------------------------------------------
+ * Muncul saat di-scroll. Kelas .is-visible ditambahkan oleh hook useInView.
+ * ------------------------------------------------------------------ */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--delay, 0s);
+}
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* Garis SVG yang "tergambar". Pakai pathLength="1" pada elemen SVG-nya. */
+.draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.is-visible .draw-line {
+  animation: draw-line 1.4s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+
+/* Elemen SVG yang "meletup" muncul dari ukuran 0. */
+.pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+}
+.is-visible .pop {
+  animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes pop { to { transform: scale(1); } }
+
+/* Baris kode yang diketik di layar laptop ilustrasi hero. */
+.type-line {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: type-line 4.8s steps(14, end) infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes type-line {
+  0% { transform: scaleX(0); }
+  35%, 85% { transform: scaleX(1); }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+.blink { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Tiga titik "sedang mengetik" di preview forum. */
+.typing-dot { animation: typing-dot 1.2s ease-in-out infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* Kemunculan konten baru (kartu project, pesan forum, panel langkah). */
+/* fill-mode backwards (bukan both) supaya efek hover transform tetap berfungsi setelah animasi. */
+.enter { animation: enter 0.35s ease backwards; animation-delay: var(--delay, 0s); }
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Kepala ilustrasi mengangguk pelan, seperti sedang membaca kode. */
+.nod {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: nod 3.2s ease-in-out infinite;
+}
+@keyframes nod {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-4deg) translateY(1px); }
+}
+
+/* Garis progres putar-otomatis pada langkah aktif di blok "Cara kerja". */
+.step-progress {
+  transform-origin: left center;
+  animation: step-progress var(--duration, 4s) linear forwards;
+}
+@keyframes step-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Hormati pengguna yang meminta gerakan minimal. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .draw-line { stroke-dashoffset: 0; }
+  .pop { transform: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
