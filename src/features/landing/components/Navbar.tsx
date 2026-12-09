@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { navigate } from '../../../lib/router';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from '../../../lib/router';
+import type { AuthUser } from '../../auth/types';
 import { DISCORD_URL } from '../data';
 import { useActiveSection } from '../hooks';
-import { ChatIcon, CloseIcon, MenuIcon } from './Icons';
+import { ChatIcon, CloseIcon, GitHubIcon, MenuIcon } from './Icons';
 
 const LINKS = [
   { href: '#projects', label: 'Projects' },
@@ -44,10 +45,13 @@ export function BrandMark() {
  * Navbar lengket dengan penanda menu aktif.
  * - Pil latar bergeser ke menu yang sedang di-hover, lalu kembali ke menu aktif.
  * - Menu aktif (dari scrollspy) berwarna brand dan punya titik kecil di bawahnya.
- * Di luar landing (`onLanding={false}`), menu menuju section di landing ("/#projects")
- * dan tidak ada menu yang ditandai aktif.
  */
-export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
+interface NavbarProps {
+  user?: AuthUser | null;
+  onLogout?: () => void;
+}
+
+export default function Navbar({ user = null, onLogout }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -56,16 +60,7 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
   const spySection = useActiveSection(TRACKED_SECTIONS);
   // Saat menu baru diklik, tandai menu itu langsung, jangan menunggu scroll selesai
   // (kalau tidak, penanda akan "melompati" section yang dilewati smooth scroll).
-  const activeHref = onLanding ? (clicked ?? (spySection ? SECTION_TO_LINK[spySection] : null)) : null;
-
-  /** href tautan section: di landing cukup "#x", di halaman lain "/#x". */
-  const hrefFor = (hash: string) => (onLanding ? hash : `/${hash}`);
-  /** Di halaman lain, pindah ke landing lewat router (tanpa reload) lalu gulir ke section. */
-  const follow = (e: MouseEvent<HTMLAnchorElement>, hash: string) => {
-    if (onLanding || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    navigate(`/${hash}`);
-  };
+  const activeHref = clicked ?? (spySection ? SECTION_TO_LINK[spySection] : null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -107,7 +102,7 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
   return (
     <header className={`sticky top-0 z-40 bg-white/90 backdrop-blur transition-colors ${scrolled || open ? 'border-b border-line' : 'border-b border-transparent'}`}>
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5" aria-label="Navigasi utama">
-        <a href={hrefFor('#top')} aria-label="Contribo, ke halaman utama" onClick={(e) => { setClicked(null); follow(e, '#top'); }}><BrandMark /></a>
+        <a href="#top" aria-label="Contribo, ke atas halaman" onClick={() => setClicked(null)}><BrandMark /></a>
 
         <ul ref={listRef} className="relative hidden items-center gap-1 md:flex" onMouseLeave={() => setHovered(null)}>
           {/* Pil latar yang bergeser */}
@@ -124,15 +119,12 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
                   ref={(el) => {
                     linkRefs.current[l.href] = el;
                   }}
-                  href={hrefFor(l.href)}
+                  href={l.href}
                   aria-current={active ? 'location' : undefined}
                   onMouseEnter={() => setHovered(l.href)}
                   onFocus={() => setHovered(l.href)}
                   onBlur={() => setHovered(null)}
-                  onClick={(e) => {
-                    setClicked(l.href);
-                    follow(e, l.href);
-                  }}
+                  onClick={() => setClicked(l.href)}
                   className={`relative block rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${active ? 'text-brand-700' : 'text-slate-600 hover:text-ink'}`}
                 >
                   {l.label}
@@ -151,9 +143,40 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
           <a href={DISCORD_URL} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100">
             <ChatIcon size={16} /> Discord
           </a>
-          <a href={hrefFor('#projects')} onClick={(e) => { setClicked('#projects'); follow(e, '#projects'); }} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600">
-            Browse Projects
-          </a>
+          {user ? (
+            <>
+              <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-slate-100">
+                Dashboard
+              </Link>
+              <Link to={`/u/${user.login}`} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-slate-400">
+                {user.avatar_url ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={user.name}
+                    className="h-5 w-5 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
+                    {user.initials}
+                  </span>
+                )}
+                @{user.login}
+              </Link>
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 transition hover:text-ink"
+                >
+                  Keluar
+                </button>
+              )}
+            </>
+          ) : (
+            <Link to="/login" className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600">
+              <GitHubIcon size={15} /> Masuk dengan GitHub
+            </Link>
+          )}
         </div>
 
         <button
@@ -174,10 +197,9 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
             return (
               <a
                 key={l.href}
-                href={hrefFor(l.href)}
+                href={l.href}
                 aria-current={active ? 'location' : undefined}
-                onClick={(e) => {
-                  follow(e, l.href);
+                onClick={() => {
                   setClicked(l.href);
                   setOpen(false);
                 }}
@@ -189,18 +211,29 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
             );
           })}
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <a href={DISCORD_URL} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">Discord</a>
-            <a
-              href={hrefFor('#projects')}
-              onClick={(e) => {
-                follow(e, '#projects');
-                setClicked('#projects');
-                setOpen(false);
-              }}
-              className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white"
-            >
-              Browse Projects
-            </a>
+            {user ? (
+              <>
+                <Link to="/dashboard" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
+                  Dashboard
+                </Link>
+                <Link to={`/u/${user.login}`} onClick={() => setOpen(false)} className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white">
+                  Portofolio Saya
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/projects" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
+                  Katalog
+                </Link>
+                <Link
+                  to="/login"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white"
+                >
+                  Masuk GitHub
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

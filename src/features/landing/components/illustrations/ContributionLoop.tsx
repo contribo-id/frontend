@@ -91,32 +91,183 @@ export default function ContributionLoop() {
       <svg viewBox="0 0 460 420" className="is-visible h-auto w-full font-sans" role="img" aria-labelledby="loop-title">
         <title id="loop-title">Siklus kontribusi: pilih issue, kerjakan di GitHub, diskusi di forum dan Discord, lalu masuk portofolio.</title>
 
-        {/* Jalur dasar dan jejak progres */}
+        {/* Jalur dasar, jejak progres, dan titik yang berjalan (di belakang kartu tahap) */}
         <path ref={pathRef} d={LOOP_PATH} fill="none" stroke="var(--color-line)" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
         <path ref={trailRef} d={LOOP_PATH} fill="none" stroke="var(--color-brand-500)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="0 2000" />
+        {!reduced && (
+          <g ref={dotRef} transform="translate(230 90)" aria-hidden="true">
+            <circle r="9" fill="var(--color-brand-500)" opacity="0.18" />
+            <circle r="5" fill="var(--color-brand-600)" stroke="#fff" strokeWidth="2" />
+          </g>
+        )}
 
         {/* Meja dan mahasiswa dengan laptop */}
         <g aria-hidden="true">
+          {/* Bayangan lembut di bawah meja */}
+          <ellipse cx="230" cy="281" rx="74" ry="4" fill="var(--color-brand-100)" opacity="0.65" />
+
+          {/* Bahu, lengan, dan hoodie (tetap tenang saat kepala mengangguk) */}
+          <g>
+            {/* Lengan kiri & kanan melengkung ke arah keyboard di balik layar */}
+            <path
+              d="M188 228 C178 232 174 246 176 262 L188 262 Z"
+              fill="var(--color-brand-200)"
+              stroke="var(--color-ink)"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M272 228 C282 232 286 246 284 262 L272 262 Z"
+              fill="var(--color-brand-200)"
+              stroke="var(--color-ink)"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+            {/* Badan hoodie */}
+            <path
+              d="M186 236 C188 212 204 203 230 203 C256 203 272 212 274 236 Z"
+              fill="var(--color-brand-100)"
+              stroke="var(--color-ink)"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            {/* Kerah / tudung hoodie di sekitar leher */}
+            <path
+              d="M212 205 Q220 214 230 214 Q240 214 248 205"
+              fill="none"
+              stroke="var(--color-ink)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+            {/* Tali hoodie */}
+            <path
+              d="M223 213 L222 221 M237 213 L238 221"
+              stroke="var(--color-brand-600)"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+            {/* Leher */}
+            <path
+              d="M223 195 L223 207 Q230 211 237 207 L237 195 Z"
+              fill="#e8c3a8"
+              stroke="var(--color-ink)"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+          </g>
+
+          {/* Kepala, rambut, kacamata, dan headphone (mengangguk pelan) */}
           <g className="nod">
-            <path d="M190 238 Q194 207 230 205 Q266 207 270 238 Z" fill="var(--color-brand-100)" stroke="var(--color-ink)" strokeWidth="2" strokeLinejoin="round" />
-            <circle cx="230" cy="180" r="18" fill="#f2d4bd" stroke="var(--color-ink)" strokeWidth="2" />
-            <path d="M211.5 179 Q212 159 231 159 Q250 159 249 177 Q243 168 233 169 Q224 169 219 173 Q216 176 211.5 179 Z" fill="var(--color-ink)" />
-            <circle cx="223.5" cy="184" r="1.6" fill="var(--color-ink)" />
-            <circle cx="237" cy="184" r="1.6" fill="var(--color-ink)" />
-            <path d="M226 191 Q230 194 234 191" fill="none" stroke="var(--color-ink)" strokeWidth="1.6" strokeLinecap="round" />
+            {/* Band headphone di atas kepala */}
+            <path
+              d="M210 177 C210 155 219 150 230 150 C241 150 250 155 250 177"
+              fill="none"
+              stroke="var(--color-brand-600)"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M210 177 C210 155 219 150 230 150 C241 150 250 155 250 177"
+              fill="none"
+              stroke="var(--color-ink)"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              opacity="0.25"
+            />
+
+            {/* Telinga & earcup headphone */}
+            <rect x="205.5" y="172" width="6.5" height="14" rx="3.2" fill="var(--color-brand-500)" stroke="var(--color-ink)" strokeWidth="1.8" />
+            <rect x="248" y="172" width="6.5" height="14" rx="3.2" fill="var(--color-brand-500)" stroke="var(--color-ink)" strokeWidth="1.8" />
+
+            {/* Rambut bagian belakang */}
+            <path
+              d="M211 178 C210 160 218 154 230 154 C242 154 250 160 249 178 Z"
+              fill="var(--color-ink)"
+            />
+
+            {/* Bentuk wajah yang lebih proporsional */}
+            <path
+              d="M212.5 176 C212.5 162 220 158 230 158 C240 158 247.5 162 247.5 176 C247.5 190 240 198.5 230 198.5 C220 198.5 212.5 190 212.5 176 Z"
+              fill="#f5d7c1"
+              stroke="var(--color-ink)"
+              strokeWidth="2"
+            />
+
+            {/* Poni & volume rambut depan */}
+            <path
+              d="M211.5 176 C211.5 161 219 154.5 231 154.5 C242 154.5 248.5 161 248.5 175 C245 169 240 166.5 235 166.5 C231 166.5 227 170 221 171.5 C216.5 172.5 213.5 174 211.5 176 Z"
+              fill="var(--color-ink)"
+            />
+            {/* Kilau halus di rambut */}
+            <path
+              d="M223 159 Q230 157 237 160"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+              opacity="0.32"
+            />
+
+            {/* Pipi merona halus */}
+            <ellipse cx="218.5" cy="186.5" rx="3" ry="1.6" fill="#f4978e" opacity="0.45" />
+            <ellipse cx="241.5" cy="186.5" rx="3" ry="1.6" fill="#f4978e" opacity="0.45" />
+
+            {/* Alis */}
+            <path d="M219.5 175.5 Q223 174 226.5 175.5" fill="none" stroke="var(--color-ink)" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M233.5 175.5 Q237 174 240.5 175.5" fill="none" stroke="var(--color-ink)" strokeWidth="1.4" strokeLinecap="round" />
+
+            {/* Kacamata bundar modern */}
+            <g>
+              <circle cx="223" cy="181.5" r="5.2" fill="#fff" fillOpacity="0.35" stroke="var(--color-ink)" strokeWidth="1.5" />
+              <circle cx="237" cy="181.5" r="5.2" fill="#fff" fillOpacity="0.35" stroke="var(--color-ink)" strokeWidth="1.5" />
+              <path d="M228.2 181.5 H231.8" stroke="var(--color-ink)" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M213 180.5 L217.8 181.2 M242.2 181.2 L247 180.5" stroke="var(--color-ink)" strokeWidth="1.3" strokeLinecap="round" />
+            </g>
+
+            {/* Mata: tersenyum lebar saat tahap Portofolio (PR valid) */}
+            {active === 3 ? (
+              <g fill="none" stroke="var(--color-ink)" strokeWidth="1.7" strokeLinecap="round">
+                <path d="M220.6 182.2 Q223 179.4 225.4 182.2" />
+                <path d="M234.6 182.2 Q237 179.4 239.4 182.2" />
+              </g>
+            ) : (
+              <g>
+                <circle cx="223" cy="181.8" r="1.8" fill="var(--color-ink)" />
+                <circle cx="237" cy="181.8" r="1.8" fill="var(--color-ink)" />
+                <circle cx="223.6" cy="181.1" r="0.6" fill="#fff" />
+                <circle cx="237.6" cy="181.1" r="0.6" fill="#fff" />
+              </g>
+            )}
+
+            {/* Senyum */}
+            {active === 3 ? (
+              <path d="M225.5 190 Q230 194.8 234.5 190" fill="none" stroke="var(--color-ink)" strokeWidth="1.7" strokeLinecap="round" />
+            ) : (
+              <path d="M226.5 190.5 Q230 193.3 233.5 190.5" fill="none" stroke="var(--color-ink)" strokeWidth="1.6" strokeLinecap="round" />
+            )}
           </g>
+
           {/* Bagian belakang layar laptop, dihiasi stiker */}
-          <rect x="172" y="206" width="116" height="68" rx="8" fill="#f4f3ef" stroke="var(--color-ink)" strokeWidth="2" />
-          <circle cx="203" cy="232" r="11" fill="var(--color-brand-600)" />
-          <text x="203" y="235" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff" fontFamily="JetBrains Mono, monospace">&lt;/&gt;</text>
-          <g transform="rotate(-8 252 250)">
-            <rect x="234" y="242" width="38" height="16" rx="8" fill="#fcd34d" stroke="var(--color-ink)" strokeWidth="1.5" />
-            <text x="253" y="253.5" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--color-ink)">PR #1</text>
+          <rect x="174" y="214" width="112" height="62" rx="8" fill="#f4f3ef" stroke="var(--color-ink)" strokeWidth="2" />
+          {/* Aksen tepi bawah & engsel laptop */}
+          <path d="M175 269 H285" stroke="var(--color-line)" strokeWidth="1.5" />
+          <rect x="216" y="271" width="28" height="3" rx="1.5" fill="#d4d3ce" />
+
+          {/* Stiker </> */}
+          <circle cx="204" cy="238" r="11" fill="var(--color-brand-600)" />
+          <text x="204" y="241" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff" fontFamily="JetBrains Mono, monospace">&lt;/&gt;</text>
+
+          {/* Stiker PR #1 */}
+          <g transform="rotate(-8 252 254)">
+            <rect x="234" y="246" width="38" height="16" rx="8" fill="#fcd34d" stroke="var(--color-ink)" strokeWidth="1.5" />
+            <text x="253" y="257.5" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="var(--color-ink)">PR #1</text>
           </g>
-          <path d="M240 222 l3 -3 3 3 -3 3z" fill="#22d3ee" />
-          <line x1="146" y1="276" x2="314" y2="276" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" />
-          <ellipse cx="182" cy="273" rx="8" ry="4.5" fill="#f2d4bd" stroke="var(--color-ink)" strokeWidth="1.8" />
-          <ellipse cx="278" cy="273" rx="8" ry="4.5" fill="#f2d4bd" stroke="var(--color-ink)" strokeWidth="1.8" />
+
+          {/* Stiker kilau kecil */}
+          <path d="M240 228 l3 -3 3 3 -3 3z" fill="#22d3ee" />
+
+          {/* Alas meja */}
+          <line x1="154" y1="278" x2="306" y2="278" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" />
         </g>
 
         {/* Gelembung status: berganti sesuai tahap aktif */}
@@ -156,14 +307,6 @@ export default function ContributionLoop() {
             <line className="pop" x1="20" y1="168" x2="12" y2="160" style={{ '--delay': '0.05s' } as CSSProperties} />
             <line className="pop" x1="40" y1="160" x2="38" y2="149" style={{ '--delay': '0.12s' } as CSSProperties} />
             <line className="pop" x1="62" y1="164" x2="68" y2="154" style={{ '--delay': '0.19s' } as CSSProperties} />
-          </g>
-        )}
-
-        {/* Titik yang berjalan (disembunyikan bila gerakan minimal) */}
-        {!reduced && (
-          <g ref={dotRef} transform="translate(230 90)" aria-hidden="true">
-            <circle r="9" fill="var(--color-brand-500)" opacity="0.18" />
-            <circle r="5" fill="var(--color-brand-600)" stroke="#fff" strokeWidth="2" />
           </g>
         )}
       </svg>

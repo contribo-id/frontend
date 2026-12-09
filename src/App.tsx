@@ -1,12 +1,339 @@
-import { usePathname } from './lib/router';
+import { useCallback, useEffect, useState } from 'react';
+import AppShell from './components/AppShell';
+import AdminPanelPage from './features/admin/AdminPanelPage';
+import AuthCallbackPage from './features/auth/AuthCallbackPage';
+import LoginPage from './features/auth/LoginPage';
+import OnboardingPage from './features/auth/OnboardingPage';
+import { mapApiMeToAuthUser, type ApiMeResponse, type AuthUser } from './features/auth/types';
+import DashboardPage from './features/dashboard/DashboardPage';
+import { DISCORD_URL } from './features/landing/data';
 import LandingPage from './features/landing/LandingPage';
-import ProjectDetailPage from './features/project-detail/ProjectDetailPage';
+import LearnPage from './features/learn/LearnPage';
+import MaintainerDashboardPage from './features/maintainer/MaintainerDashboardPage';
+import PublicPortfolioPage from './features/portfolio/PublicPortfolioPage';
+import { MOCK_PROJECTS } from './features/projects/mockData';
+import ProjectDetailPage from './features/projects/ProjectDetailPage';
+import ProjectsCatalogPage from './features/projects/ProjectsCatalogPage';
+import { MAX_ACTIVE_CLAIMS, type ProjectCategory, type ProjectRecord } from './features/projects/types';
+import SettingsPage from './features/settings/SettingsPage';
+import { api, ensureCsrfCookie, extractApiError } from './lib/api';
+import { Link, navigate, usePathname } from './lib/router';
 
-/** Daftar route: "/" landing, "/projects/:slug" detail project. Path lain jatuh ke landing. */
+/**
+ * Akar aplikasi: memilih halaman berdasarkan pathname aktif, memeriksa sesi Sanctum
+ * lewat `GET /api/v1/me`, dan menyambungkan proyek, akun, maintainer, serta admin ke contribo-api.
+ */
 export default function App() {
-  const path = usePathname();
-  const detail = path.match(/^\/projects\/([a-z0-9-]+)\/?$/);
+  const pathname = usePathname();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [projects, setProjects] = useState<ProjectRecord[]>(() =>
+    MOCK_PROJECTS.map((p) => ({ ...p, is_active: true })),
+  );
+  const [claimedIssueIds, setClaimedIssueIds] = useState<number[]>([]);
 
-  if (detail) return <ProjectDetailPage key={detail[1]} slug={detail[1]} />;
-  return <LandingPage />;
+  /** Muat profil pengguna aktif dari cookie sesi Sanctum (`GET /api/v1/me`). */
+  const refreshMe = useCallback(async (): Promise<AuthUser | null> => {
+    try {
+      const res = await api.get<{ data: ApiMeResponse }>('/api/v1/me');
+      const mapped = mapApiMeToAuthUser(res.data.data);
+      setUser(mapped);
+
+      // Muat klaim issue aktif milik pengguna (`GET /api/v1/me/claims`).
+      api
+        .get<{ data: { status: string; issue: { id: number } }[] }>('/api/v1/me/claims')
+        .then((claimRes) => {
+          const activeIds = (claimRes.data.data ?? [])
+            .filter((c) => c.status === 'active')
+            .map((c) => c.issue.id);
+          setClaimedIssueIds(activeIds);
+        })
+        .catch(() => {});
+
+      return mapped;
+    } catch {
+      setUser(null);
+      setClaimedIssueIds([]);
+      return null;
+    }
+  }, []);
+
+  /** Muat daftar proyek aktif dari backend (`GET /api/v1/projects`). */
+  const refreshProjects = useCallback(async () => {
+    try {
+      const res = await api.get<{
+        data: {
+          slug: string;
+          title: string;
+          summary: string;
+          category: ProjectCategory;
+          difficulty: 'beginner' | 'intermediate' | 'advanced';
+          tech_stack: string[];
+          estimated_effort_hours: number | null;
+          open_issue_count: number;
+          good_first_issue_count: number;
+          links: { repository: string };
+        }[];
+      }>('/api/v1/projects');
+
+      if (!res.data.data?.length) return;
+      const live: ProjectRecord[] = res.data.data.map((p) => ({
+        slug: p.slug,
+        name: p.title,
+        full_name: p.links.repository.replace(/^https?:\/\/github\.com\//, ''),
+        category: p.category,
+        difficulty: p.difficulty,
+        status: p.good_first_issue_count > 0 ? 'Butuh kontributor' : 'Aktif',
+        is_active: true,
+        summary: p.summary,
+        description: p.summary,
+        tech_stack: p.tech_stack ?? [],
+        estimated_effort_hours: p.estimated_effort_hours ?? 2,
+        github_url: p.links.repository,
+        chat_channel: `#${p.slug}`,
+        chat_url: DISCORD_URL,
+        mentoring_hours: 'Lihat detail proyek',
+        office_hours: 'Di Discord Contribo',
+        maintainers: [],
+        contribution_steps: [],
+        issues: [],
+      }));
+      setProjects(live);
+    } catch {
+      // Tetap tampilkan proyek contoh bila backend tidak dapat dijangkau.
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshMe();
+    refreshProjects();
+  }, [refreshMe, refreshProjects]);
+
+  const handleLogout = async () => {
+    try {
+      await ensureCsrfCookie();
+      await api.post('/logout');
+    } catch {
+      // Tetap bersihkan state lokal bila sesi sudah kedaluwarsa.
+    }
+    setUser(null);
+    if (
+      pathname.startsWith('/dashboard') ||
+      pathname.startsWith('/onboarding') ||
+      pathname.startsWith('/maintainer') ||
+      pathname.startsWith('/admin') ||
+      pathname.startsWith('/settings')
+    ) {
+      navigate('/');
+    }
+  };
+
+  const handleSavePreferences = async (
+    patch: Pick<AuthUser, 'areas' | 'level' | 'profile_public'> & { consent?: boolean },
+  ) => {
+    try {
+      await ensureCsrfCookie();
+      const res = await api.patch<{ data: ApiMeResponse }>('/api/v1/me', patch);
+      setUser(mapApiMeToAuthUser(res.data.data));
+    } catch (err) {
+      throw new Error(extractApiError(err, 'Gagal menyimpan preferensi akun.'));
+    }
+  };
+
+  const handleUpdateAccount = async (patch: Pick<AuthUser, 'profile_public' | 'cv_url'>) => {
+    try {
+      await ensureCsrfCookie();
+      const res = await api.patch<{ data: ApiMeResponse }>('/api/v1/me', {
+        profile_public: patch.profile_public,
+        cv_url: patch.cv_url ?? null,
+      });
+      setUser(mapApiMeToAuthUser(res.data.data));
+    } catch (err) {
+      throw new Error(extractApiError(err, 'Gagal memperbarui pengaturan akun.'));
+    }
+  };
+
+  const handleDeleteAccount = async (confirmLogin: string) => {
+    try {
+      await ensureCsrfCookie();
+      await api.delete('/api/v1/me', { data: { confirm_login: confirmLogin } });
+      setUser(null);
+      setClaimedIssueIds([]);
+      navigate('/');
+    } catch (err) {
+      throw new Error(extractApiError(err, 'Gagal menghapus akun.'));
+    }
+  };
+
+  const handleClaimIssue = async (
+    issueId: number,
+    isLive: boolean,
+  ): Promise<{ ok: boolean; message: string }> => {
+    if (claimedIssueIds.includes(issueId)) return { ok: true, message: 'Issue sudah kamu klaim.' };
+    if (!isLive) {
+      if (claimedIssueIds.length >= MAX_ACTIVE_CLAIMS) {
+        return {
+          ok: false,
+          message: `Batas ${MAX_ACTIVE_CLAIMS} klaim aktif tercapai. Lepas salah satu klaim dulu.`,
+        };
+      }
+      setClaimedIssueIds((prev) => [...prev, issueId]);
+      return { ok: true, message: 'Issue diklaim.' };
+    }
+
+    try {
+      await ensureCsrfCookie();
+      await api.post(`/api/v1/issues/${issueId}/claim`);
+      setClaimedIssueIds((prev) => [...prev, issueId]);
+      return { ok: true, message: 'Issue diklaim.' };
+    } catch (err) {
+      return { ok: false, message: extractApiError(err, 'Gagal mengklaim issue.') };
+    }
+  };
+
+  const handleReleaseIssue = async (
+    issueId: number,
+    isLive = false,
+  ): Promise<{ ok: boolean; message: string }> => {
+    if (!isLive) {
+      setClaimedIssueIds((prev) => prev.filter((id) => id !== issueId));
+      return { ok: true, message: 'Klaim dilepas.' };
+    }
+    try {
+      await ensureCsrfCookie();
+      await api.delete(`/api/v1/issues/${issueId}/claim`);
+      setClaimedIssueIds((prev) => prev.filter((id) => id !== issueId));
+      return { ok: true, message: 'Klaim dilepas.' };
+    } catch (err) {
+      return { ok: false, message: extractApiError(err, 'Gagal melepas klaim.') };
+    }
+  };
+
+  if (pathname === '/' || pathname === '') {
+    return <LandingPage user={user} onLogout={handleLogout} />;
+  }
+
+  if (pathname === '/auth/callback' || pathname === '/auth/callback/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <AuthCallbackPage onRefreshMe={refreshMe} />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/login' || pathname === '/login/') {
+    const reason = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('reason') : null;
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <LoginPage user={user} errorReason={reason} />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/onboarding' || pathname === '/onboarding/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <OnboardingPage user={user} onSavePreferences={handleSavePreferences} />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/dashboard' || pathname === '/dashboard/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <DashboardPage
+          user={user}
+          onReleaseIssue={async (id) => {
+            await handleReleaseIssue(id, true);
+          }}
+        />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/maintainer' || pathname === '/maintainer/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <MaintainerDashboardPage user={user} projects={projects} />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/admin' || pathname === '/admin/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <AdminPanelPage user={user} onProjectsChanged={refreshProjects} />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/learn' || pathname === '/learn/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <LearnPage user={user} />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/settings' || pathname === '/settings/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <SettingsPage
+          user={user}
+          onUpdateAccount={handleUpdateAccount}
+          onDeleteAccount={handleDeleteAccount}
+        />
+      </AppShell>
+    );
+  }
+
+  if (pathname === '/projects' || pathname === '/projects/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <ProjectsCatalogPage user={user} projects={projects} claimedIssueIds={claimedIssueIds} />
+      </AppShell>
+    );
+  }
+
+  const projectMatch = pathname.match(/^\/projects\/([^/]+)\/?$/);
+  if (projectMatch) {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <ProjectDetailPage
+          slug={decodeURIComponent(projectMatch[1])}
+          projects={projects}
+          user={user}
+          claimedIssueIds={claimedIssueIds}
+          onClaimIssue={handleClaimIssue}
+          onReleaseIssue={handleReleaseIssue}
+        />
+      </AppShell>
+    );
+  }
+
+  const portfolioMatch = pathname.match(/^\/u\/([^/]+)\/?$/);
+  if (portfolioMatch) {
+    const username = decodeURIComponent(portfolioMatch[1]);
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <PublicPortfolioPage username={username} isOwner={user?.login === username} />
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell user={user} onLogout={handleLogout}>
+      <div className="mx-auto max-w-3xl px-5 py-24 text-center">
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">404 · Halaman tidak ditemukan</p>
+        <h1 className="mt-3 text-2xl font-extrabold text-ink">Halaman yang kamu cari belum ada.</h1>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link to="/" className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600">
+            Kembali ke Beranda
+          </Link>
+          <Link to="/projects" className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-slate-400">
+            Buka Katalog Proyek
+          </Link>
+        </div>
+      </div>
+    </AppShell>
+  );
 }

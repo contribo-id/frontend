@@ -68,10 +68,9 @@ export default function DiscussionShowcase({ activeThread, onSelectThread }: Pro
           </div>
 
           <div id="thread-panel" role="tabpanel" className="p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-slate-500">contribo-id/{thread.project}</span>
-              <span className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-slate-600">{thread.linkedRef}</span>
-            </div>
+            <p className="font-mono text-xs text-slate-500">
+              contribo-id/{thread.project} · <span className="text-ink">{thread.linkedRef}</span>
+            </p>
             <h3 className="mt-2 text-lg font-bold leading-snug text-ink">{thread.title}</h3>
 
             <ul className="mt-5 min-h-[260px] space-y-4" aria-live="polite">
@@ -79,12 +78,11 @@ export default function DiscussionShowcase({ activeThread, onSelectThread }: Pro
                 <li key={`${thread.id}-${i}`} className="enter flex gap-3">
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold text-white ${m.color}`}>{m.author[0]}</span>
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-1.5 text-sm">
+                    <p className="flex flex-wrap items-center gap-x-1.5 text-sm">
                       <b className="text-ink">{m.author}</b>
-                      {m.role && <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">{m.role}</span>}
-                      <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${m.source === 'discord' ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-600'}`}>
-                        {m.source === 'discord' ? <ChatIcon size={11} /> : <ForumIcon size={11} />}
-                        {m.source === 'discord' ? 'Discord' : 'Forum'}
+                      {m.role && <span className="font-mono text-xs text-brand-700">· {m.role}</span>}
+                      <span className={`text-xs ${m.source === 'discord' ? 'text-brand-600' : 'text-slate-500'}`}>
+                        · {m.source === 'discord' ? 'Discord' : 'Forum'}
                       </span>
                     </p>
                     <p className="mt-1 text-[15px] leading-relaxed text-slate-700">{m.text}</p>

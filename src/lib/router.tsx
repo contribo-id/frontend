@@ -1,60 +1,82 @@
-/**
- * Router minimal berbasis History API, tanpa dependency tambahan.
- *
- * Cukup untuk dua halaman (landing dan detail project). Bila jumlah halaman
- * bertambah, pertimbangkan react-router (perlu persetujuan karena menambah dependency).
- *
- * Hosting: Cloudflare Pages tanpa 404.html otomatis mengarahkan semua path ke
- * index.html (docs/02 §7), dan Vite dev server melakukan hal yang sama.
- */
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 
-const NAVIGATE_EVENT = 'app:navigate';
-
 /**
- * Pindah halaman tanpa reload penuh. Tanpa hash: gulir ke atas.
- * Dengan hash (misal "/#projects"): gulir ke section itu setelah halaman tujuan dirender.
+ * Router SPA ringan berbasis History API (tanpa dependency tambahan).
+ * Menangani navigasi antar-halaman (`/`, `/projects`, `/projects/:slug`, `/u/:username`)
+ * sekaligus tetap mendukung tautan hash (`/#projects`) saat kembali ke landing page.
  */
-export function navigate(to: string) {
-  const hash = to.includes('#') ? to.slice(to.indexOf('#') + 1) : '';
-  window.history.pushState(null, '', to);
-  window.dispatchEvent(new Event(NAVIGATE_EVENT));
 
-  if (!hash) {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+const NAV_EVENT = 'contribo:navigate';
+
+/** Pindah ke path internal baru tanpa memuat ulang halaman. */
+export function navigate(to: string) {
+  if (typeof window === 'undefined') return;
+  const current = window.location.pathname + window.location.hash;
+  if (current === to) {
+    if (to.includes('#')) {
+      const id = to.split('#')[1];
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    }
     return;
   }
-  // Tunggu React merender halaman tujuan dulu, baru cari elemennya.
-  window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' }), 0);
+
+  window.history.pushState({}, '', to);
+  window.dispatchEvent(new Event(NAV_EVENT));
+
+  if (to.includes('#')) {
+    const id = to.split('#')[1];
+    window.requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
 }
 
-/** Path saat ini; ikut berubah saat navigate() dipanggil atau tombol back/forward ditekan. */
+/** Mengembalikan pathname aktif dan otomatis re-render saat navigasi atau tombol Back/Forward dipakai. */
 export function usePathname(): string {
-  const [path, setPath] = useState(() => window.location.pathname);
+  const [pathname, setPathname] = useState(() =>
+    typeof window === 'undefined' ? '/' : window.location.pathname,
+  );
 
   useEffect(() => {
-    const update = () => setPath(window.location.pathname);
-    window.addEventListener('popstate', update);
-    window.addEventListener(NAVIGATE_EVENT, update);
+    const sync = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', sync);
+    window.addEventListener(NAV_EVENT, sync);
     return () => {
-      window.removeEventListener('popstate', update);
-      window.removeEventListener(NAVIGATE_EVENT, update);
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener(NAV_EVENT, sync);
     };
   }, []);
 
-  return path;
+  return pathname;
+}
+
+interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  to: string;
 }
 
 /**
- * Tautan internal. Klik biasa ditangani router; Ctrl/Cmd+klik atau klik tengah
- * tetap membuka tab baru seperti tautan biasa.
+ * Tautan internal SPA. Klik dengan modifier (Ctrl/Cmd/Shift/klik tengah)
+ * tetap dibiarkan membuka tab baru secara normal oleh browser.
  */
-export function Link({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
+export function Link({ to, onClick, target, ...rest }: LinkProps) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey ||
+      target === '_blank'
+    ) {
+      return;
+    }
     e.preventDefault();
     navigate(to);
   };
-  return <a href={to} onClick={handleClick} {...rest} />;
+
+  return <a href={to} target={target} onClick={handleClick} {...rest} />;
 }
