@@ -153,7 +153,7 @@ export default function AskMaintainerPanel({ project, isLive, user, onOpenForum 
           return (
             <div key={m.id} className={`enter flex gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}>
               {!mine && (
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold uppercase text-white ${m.isMaintainer ? 'bg-ink' : 'bg-slate-400'}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold uppercase text-white ${m.isMaintainer ? 'bg-ink' : 'bg-slate-500'}`}>
                   {m.author[0]}
                 </span>
               )}
@@ -170,10 +170,10 @@ export default function AskMaintainerPanel({ project, isLive, user, onOpenForum 
                 >
                   {m.text}
                 </p>
-                {mine && m.status === 'sending' && <p className="mt-1 text-[11px] text-slate-400">Mengirim…</p>}
+                {mine && m.status === 'sending' && <p className="mt-1 text-[11px] text-slate-500">Mengirim…</p>}
                 {mine && m.status === 'failed' && <p className="mt-1 text-[11px] font-semibold text-red-600">Gagal terkirim</p>}
                 {mine && m.status === 'sent' && (
-                  <p className="mt-1 text-[11px] text-slate-400">
+                  <p className="mt-1 text-[11px] text-slate-500">
                     Terkirim ke forum ·{' '}
                     <button type="button" onClick={onOpenForum} className="font-semibold text-brand-600 hover:underline">
                       lihat di Diskusi
@@ -223,7 +223,7 @@ export default function AskMaintainerPanel({ project, isLive, user, onOpenForum 
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder={`Tanya soal ${project.name}…`}
-                className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none [field-sizing:content] placeholder:text-slate-400"
+                className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none [field-sizing:content] placeholder:text-slate-500"
               />
               <button
                 type="submit"

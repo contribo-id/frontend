@@ -1,0 +1,24 @@
+# Header HTTP untuk Cloudflare Pages (dokumen 03 §4.4 dan dokumen 04 §5.3).
+# Vite menyalin file ini apa adanya ke dist/. Dev server lokal tidak membacanya.
+#
+# CSP sengaja dipasang sebagai Content-Security-Policy-Report-Only dulu: pelanggaran
+# hanya dicatat di console browser, tidak diblokir. Setelah dicek di produksi tidak ada
+# pelanggaran, ganti nama header menjadi Content-Security-Policy untuk mulai menegakkannya.
+#
+# Sumber yang diizinkan:
+#   connect-src  https://api.contribo.id                     (contribo-api, VITE_API_URL produksi)
+#   style-src    https://fonts.googleapis.com, 'unsafe-inline' (atribut style dari React)
+#   font-src     https://fonts.gstatic.com
+#   img-src      https://avatars.githubusercontent.com, data:
+# Bila menambah layanan eksternal baru (misal Sentry), tambahkan domainnya di sini.
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self' https://api.contribo.id; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'

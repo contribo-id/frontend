@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import AppShell from './components/AppShell';
+import PageShell from './components/PageShell';
 import AdminPanelPage from './features/admin/AdminPanelPage';
 import AuthCallbackPage from './features/auth/AuthCallbackPage';
 import LoginPage from './features/auth/LoginPage';
@@ -30,6 +31,8 @@ export default function App() {
     MOCK_PROJECTS.map((p) => ({ ...p, is_active: true })),
   );
   const [claimedIssueIds, setClaimedIssueIds] = useState<number[]>([]);
+  /** true setelah pemeriksaan sesi pertama (`GET /api/v1/me`) selesai, berhasil atau tidak. */
+  const [authReady, setAuthReady] = useState(false);
 
   /** Muat profil pengguna aktif dari cookie sesi Sanctum (`GET /api/v1/me`). */
   const refreshMe = useCallback(async (): Promise<AuthUser | null> => {
@@ -104,7 +107,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    refreshMe();
+    refreshMe().finally(() => setAuthReady(true));
     refreshProjects();
   }, [refreshMe, refreshProjects]);
 
@@ -239,65 +242,65 @@ export default function App() {
 
   if (pathname === '/dashboard' || pathname === '/dashboard/') {
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <DashboardPage
           user={user}
           onReleaseIssue={async (id) => {
             await handleReleaseIssue(id, true);
           }}
         />
-      </AppShell>
+      </PageShell>
     );
   }
 
   if (pathname === '/maintainer' || pathname === '/maintainer/') {
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <MaintainerDashboardPage user={user} projects={projects} />
-      </AppShell>
+      </PageShell>
     );
   }
 
   if (pathname === '/admin' || pathname === '/admin/') {
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <AdminPanelPage user={user} onProjectsChanged={refreshProjects} />
-      </AppShell>
+      </PageShell>
     );
   }
 
   if (pathname === '/learn' || pathname === '/learn/') {
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <LearnPage user={user} />
-      </AppShell>
+      </PageShell>
     );
   }
 
   if (pathname === '/settings' || pathname === '/settings/') {
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <SettingsPage
           user={user}
           onUpdateAccount={handleUpdateAccount}
           onDeleteAccount={handleDeleteAccount}
         />
-      </AppShell>
+      </PageShell>
     );
   }
 
   if (pathname === '/projects' || pathname === '/projects/') {
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <ProjectsCatalogPage user={user} projects={projects} claimedIssueIds={claimedIssueIds} />
-      </AppShell>
+      </PageShell>
     );
   }
 
   const projectMatch = pathname.match(/^\/projects\/([^/]+)\/?$/);
   if (projectMatch) {
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <ProjectDetailPage
           slug={decodeURIComponent(projectMatch[1])}
           projects={projects}
@@ -306,7 +309,7 @@ export default function App() {
           onClaimIssue={handleClaimIssue}
           onReleaseIssue={handleReleaseIssue}
         />
-      </AppShell>
+      </PageShell>
     );
   }
 
@@ -314,14 +317,14 @@ export default function App() {
   if (portfolioMatch) {
     const username = decodeURIComponent(portfolioMatch[1]);
     return (
-      <AppShell user={user} onLogout={handleLogout}>
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <PublicPortfolioPage username={username} isOwner={user?.login === username} />
-      </AppShell>
+      </PageShell>
     );
   }
 
   return (
-    <AppShell user={user} onLogout={handleLogout}>
+    <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
       <div className="mx-auto max-w-3xl px-5 py-24 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">404 · Halaman tidak ditemukan</p>
         <h1 className="mt-3 text-2xl font-extrabold text-ink">Halaman yang kamu cari belum ada.</h1>
@@ -334,6 +337,6 @@ export default function App() {
           </Link>
         </div>
       </div>
-    </AppShell>
+    </PageShell>
   );
 }

@@ -115,3 +115,77 @@ export function SendIcon(props: IconProps) {
     </Base>
   );
 }
+
+/* Ikon navigasi sidebar dashboard. */
+
+export function GridIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    </Base>
+  );
+}
+
+export function FolderIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+    </Base>
+  );
+}
+
+export function BookIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M5 4.5h9a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z" />
+      <path d="M5 16.5a3 3 0 0 1 3-3h9" />
+    </Base>
+  );
+}
+
+export function WrenchIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M14.5 6.5a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3L16.5 8.5a4 4 0 0 0-2-2z" />
+    </Base>
+  );
+}
+
+export function ShieldIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z" />
+      <path d="m9.2 12 2 2 3.8-4" />
+    </Base>
+  );
+}
+
+export function SettingsIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" />
+    </Base>
+  );
+}
+
+export function LogoutIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14" />
+      <path d="M10.5 12H20m-3.5-3.5L20 12l-3.5 3.5" />
+    </Base>
+  );
+}
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 11 12 4.5l8 6.5" />
+      <path d="M6 9.5V19.5h4.5v-5h3v5H18V9.5" />
+    </Base>
+  );
+}
