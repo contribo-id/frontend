@@ -1,0 +1,14 @@
+# Semua crawler boleh mengindeks halaman publik, termasuk Googlebot, Bingbot
+# (sumber pencarian web ChatGPT), OAI-SearchBot, dan PerplexityBot.
+# Halaman akun dan panel internal tidak perlu dirayapi.
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /onboarding
+Disallow: /maintainer
+Disallow: /admin
+Disallow: /login
+Disallow: /auth/
+
+Sitemap: https://contribo.id/sitemap.xml

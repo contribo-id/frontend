@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Halaman publik statis. Detail project (/projects/:slug) dan profil (/u/:login)
+     berasal dari database, jadi sebaiknya dibuat otomatis dari API saat deploy. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://contribo.id/</loc></url>
+  <url><loc>https://contribo.id/projects</loc></url>
+  <url><loc>https://contribo.id/learn</loc></url>
+</urlset>

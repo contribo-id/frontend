@@ -3,8 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Contribo — Bangun portofolio dari project nyata, bareng-bareng</title>
-    <meta name="description" content="Komunitas mahasiswa untuk berkontribusi ke project open source nyata di GitHub, lengkap dengan forum dan Discord." />
+    <title>Contribo: Proyek Open Source untuk Mahasiswa Indonesia</title>
+    <meta name="description" content="Kerjakan issue open source di GitHub, dapat review dari maintainer, dan kumpulkan PR terverifikasi di portofolio publik. Gratis untuk mahasiswa Indonesia." />
+    <!-- canonical & og:url diisi per halaman oleh useCanonicalUrl (src/lib/seo.ts). -->
+    <link rel="canonical" href="https://contribo.id/" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#15171f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Contribo" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:url" content="https://contribo.id/" />
+    <meta property="og:title" content="Contribo: Proyek Open Source untuk Mahasiswa Indonesia" />
+    <meta property="og:description" content="Kerjakan issue open source di GitHub, dapat review dari maintainer, dan kumpulkan PR terverifikasi di portofolio publik." />
+    <meta name="twitter:card" content="summary" />
+    <!-- Sembunyikan HTML landing hasil prerender di URL selain "/" sampai aplikasi dimuat (lihat public/route-guard.js). -->
+    <script src="/route-guard.js"></script>
+    <style>.non-landing-route #root { visibility: hidden; }</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />

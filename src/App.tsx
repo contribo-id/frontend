@@ -19,6 +19,7 @@ import { MAX_ACTIVE_CLAIMS, type ProjectCategory, type ProjectRecord } from './f
 import SettingsPage from './features/settings/SettingsPage';
 import { api, ensureCsrfCookie, extractApiError } from './lib/api';
 import { Link, navigate, usePathname } from './lib/router';
+import { useCanonicalUrl } from './lib/seo';
 
 /**
  * Akar aplikasi: memilih halaman berdasarkan pathname aktif, memeriksa sesi Sanctum
@@ -26,6 +27,7 @@ import { Link, navigate, usePathname } from './lib/router';
  */
 export default function App() {
   const pathname = usePathname();
+  useCanonicalUrl(pathname);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [projects, setProjects] = useState<ProjectRecord[]>(() =>
     MOCK_PROJECTS.map((p) => ({ ...p, is_active: true })),

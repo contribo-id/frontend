@@ -19,7 +19,7 @@ export default function Hero() {
         <Reveal>
           <p className="font-mono text-xs font-medium uppercase tracking-[0.14em] text-brand-600">Untuk mahasiswa Indonesia</p>
           <h1 className="mt-4 text-[2.6rem] font-extrabold leading-[1.08] tracking-tight text-ink sm:text-[3.4rem]">
-            Kerjakan project sungguhan,{' '}
+            Kerjakan project open source sungguhan,{' '}
             <span className="relative inline-block whitespace-nowrap">
               sebelum lulus.
               {/* Garis bawah coretan tangan yang tergambar saat muncul */}
@@ -29,7 +29,7 @@ export default function Hero() {
             </span>
           </h1>
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-600">
-            Pilih issue dari repo open source di GitHub Org Contribo, kerjakan lewat pull request, dan dapat review dari maintainer. PR yang diterima tercatat di profil portofolio yang bisa dicek siapa saja, termasuk rekruter.
+            Contribo adalah komunitas gratis untuk mahasiswa Indonesia yang ingin pengalaman kerja nyata sebelum lulus. Pilih issue dari repo open source di GitHub Org Contribo, kerjakan lewat pull request, dan dapat review dari maintainer. PR yang diterima tercatat di profil portofolio yang bisa dicek siapa saja, termasuk rekruter.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/projects" className="group inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-3 font-semibold text-white transition hover:bg-brand-600">

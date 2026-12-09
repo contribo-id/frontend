@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AuthUser } from '../auth/types';
 import ClosingCta from './components/ClosingCta';
 import DiscussionShowcase from './components/DiscussionShowcase';
+import FaqSection from './components/FaqSection';
 import Footer from './components/Footer';
 import Hero from './components/Hero';
 import Navbar from './components/Navbar';
@@ -43,6 +44,7 @@ export default function LandingPage({ user = null, onLogout }: Props) {
         </section>
         <PortfolioMachine />
         <ValueBlock />
+        <FaqSection />
         <ClosingCta />
       </main>
       <Footer />
