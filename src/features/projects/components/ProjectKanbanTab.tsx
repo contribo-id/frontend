@@ -26,19 +26,12 @@ const COLUMNS: { id: KanbanColumn; label: string }[] = [
   { id: 'done', label: 'Done' },
 ];
 
-const DEMO_TASKS: KanbanTask[] = [
-  { id: 1, title: 'Tampilkan status "Habis" pada tombol keranjang', assignee: null, status: 'todo' },
-  { id: 2, title: 'Filter menu berdasarkan stan dan rentang harga', assignee: 'dimas-fe', status: 'doing' },
-  { id: 3, title: 'Terapkan CSS variable untuk tema gelap kartu menu', assignee: 'alya-dev', status: 'review' },
-  { id: 4, title: 'Perbaiki state tombol keranjang saat stok 0', assignee: 'alya-dev', status: 'done' },
-];
-
 /**
  * Tab Papan Kanban Tim (`GET/POST /api/v1/projects/{slug}/board|tasks`, `PATCH /api/v1/tasks/{id}`).
  * Di backend, papan Kanban hanya dapat diakses oleh anggota tim & maintainer proyek (`403` untuk non-tim).
  */
 export default function ProjectKanbanTab({ slug, isLive, user }: Props) {
-  const [tasks, setTasks] = useState<KanbanTask[]>(isLive ? [] : DEMO_TASKS);
+  const [tasks, setTasks] = useState<KanbanTask[]>([]);
   const [newTitle, setNewTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [forbidden, setForbidden] = useState(false);
@@ -46,7 +39,7 @@ export default function ProjectKanbanTab({ slug, isLive, user }: Props) {
 
   const loadBoard = useCallback(async () => {
     if (!isLive) {
-      setTasks(DEMO_TASKS);
+      setTasks([]);
       setForbidden(false);
       return;
     }
@@ -94,8 +87,12 @@ export default function ProjectKanbanTab({ slug, isLive, user }: Props) {
     if (nextIdx < 0 || nextIdx >= order.length) return;
     const nextStatus = order[nextIdx];
 
+    if (!isLive) {
+      setError('Papan Kanban belum tersinkron ke backend.');
+      return;
+    }
+
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status: nextStatus } : t)));
-    if (!isLive) return;
 
     try {
       await ensureCsrfCookie();
@@ -113,8 +110,7 @@ export default function ProjectKanbanTab({ slug, isLive, user }: Props) {
     setError(null);
 
     if (!isLive) {
-      setTasks((prev) => [{ id: Date.now(), title, assignee: user.login, status: 'todo' }, ...prev]);
-      setNewTitle('');
+      setError('Papan Kanban belum tersinkron ke backend, jadi tugas belum bisa ditambahkan.');
       return;
     }
 

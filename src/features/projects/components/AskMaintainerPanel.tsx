@@ -31,7 +31,7 @@ interface ChatMessage {
 
 interface Props {
   project: ProjectRecord;
-  /** true bila project ada di backend; false untuk project contoh (pengiriman disimulasikan). */
+  /** true bila project sudah tersinkron dari backend dan thread boleh dikirim. */
   isLive: boolean;
   user: AuthUser | null;
   /** Pindah ke tab Diskusi untuk melihat thread yang baru dibuat. */
@@ -49,20 +49,13 @@ function toThreadTitle(text: string): string {
  * Panel "Tanya maintainer" di sidebar halaman detail project.
  *
  * Tampil seperti chat, tetapi bukan chat real-time: PRD menaruh chat internal di luar
- * cakupan (pakai Discord). Setiap pertanyaan dikirim sebagai thread forum project
+ * cakupan (pakai GitHub Discussions). Setiap pertanyaan dikirim sebagai thread forum project
  * (`POST /api/v1/projects/{slug}/threads`, butuh login + onboarding), jadi jawaban
  * maintainer muncul di tab Diskusi dan bisa dibaca kontributor lain juga.
  */
 export default function AskMaintainerPanel({ project, isLive, user, onOpenForum }: Props) {
   const maintainer = project.maintainers[0];
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    isLive
-      ? []
-      : [
-          { id: 1, author: 'nadia', isMaintainer: false, text: 'Kalau belum pernah pakai TypeScript, masih bisa ambil issue di sini?', time: 'Contoh' },
-          { id: 2, author: maintainer?.login ?? 'maintainer', isMaintainer: true, text: 'Bisa. Mulai dari issue berlabel good first issue, biasanya tidak banyak menyentuh tipe.', time: 'Contoh' },
-        ],
-  );
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -80,17 +73,15 @@ export default function AskMaintainerPanel({ project, isLive, user, onOpenForum 
     e?.preventDefault();
     const text = draft.trim();
     if (!user || text.length < MIN_LENGTH) return;
+    if (!isLive) {
+      setError('Proyek ini belum tersinkron ke backend, jadi pertanyaan belum bisa dikirim.');
+      return;
+    }
 
     const id = Date.now();
     setError(null);
     setDraft('');
     setMessages((list) => [...list, { id, author: user.login, isMaintainer: false, text, time: 'Baru saja', status: 'sending' }]);
-
-    if (!isLive) {
-      // Project contoh: tidak ada di backend, jadi pengiriman hanya disimulasikan.
-      window.setTimeout(() => setStatus(id, 'sent'), 700);
-      return;
-    }
 
     try {
       await ensureCsrfCookie();

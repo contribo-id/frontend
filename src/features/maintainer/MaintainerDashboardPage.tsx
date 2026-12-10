@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { AuthUser } from '../auth/types';
 import { CheckIcon, GitHubIcon, PullRequestIcon } from '../landing/components/Icons';
 import {
+  DIFFICULTY_OPTIONS,
   PROJECT_CATEGORIES,
+  type DifficultyLevel,
   type ProjectCategory,
   type ProjectRecord,
 } from '../projects/types';
@@ -53,6 +55,17 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
   const [officeHours, setOfficeHours] = useState('');
   const [teamMembers, setTeamMembers] = useState('');
   const [savingMeta, setSavingMeta] = useState(false);
+
+  // Metadata proyek. Field kosong tidak dikirim, jadi perubahan bisa dicicil.
+  const [projectSummary, setProjectSummary] = useState('');
+  const [projectDescription, setProjectDescription] = useState('');
+  const [projectDifficulty, setProjectDifficulty] = useState<DifficultyLevel | ''>('');
+  const [projectEffort, setProjectEffort] = useState('');
+  const [projectStack, setProjectStack] = useState('');
+  const [projectContributingUrl, setProjectContributingUrl] = useState('');
+  const [projectChatPlatform, setProjectChatPlatform] = useState('');
+  const [projectChatUrl, setProjectChatUrl] = useState('');
+  const [projectSteps, setProjectSteps] = useState('');
 
   // Tulis rekomendasi maintainer (`POST /api/v1/users/{login}/testimonials`)
   const [recLogin, setRecLogin] = useState('');
@@ -178,7 +191,23 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
     setNotice(null);
     try {
       await ensureCsrfCookie();
-      const payload: Record<string, string> = {};
+      const payload: Record<string, unknown> = {};
+      if (projectSummary.trim()) payload.summary = projectSummary.trim();
+      if (projectDescription.trim()) payload.description = projectDescription.trim();
+      if (projectDifficulty) payload.difficulty = projectDifficulty;
+      if (projectEffort.trim()) payload.estimated_effort_hours = Number(projectEffort);
+      if (projectStack.trim()) {
+        payload.tech_stack = projectStack.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+      if (projectContributingUrl.trim()) payload.contributing_url = projectContributingUrl.trim();
+      if (projectChatPlatform.trim()) payload.chat_platform = projectChatPlatform.trim();
+      if (projectChatUrl.trim()) payload.chat_url = projectChatUrl.trim();
+      if (projectSteps.trim()) {
+        payload.contribution_steps = projectSteps
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
       if (mentoringHours.trim()) payload.mentoring_hours = mentoringHours.trim();
       if (officeHours.trim()) payload.office_hours = officeHours.trim();
       if (Object.keys(payload).length > 0) {
@@ -224,6 +253,9 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
 
   const selectableCategories = PROJECT_CATEGORIES.filter(
     (c): c is { id: ProjectCategory; label: string } => c.id !== 'all',
+  );
+  const selectableLevels = DIFFICULTY_OPTIONS.filter(
+    (d): d is { id: DifficultyLevel; label: string } => d.id !== 'all',
   );
 
   return (
@@ -495,6 +527,119 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
               Berlaku untuk proyek terpilih: <span className="font-mono text-ink">{syncSlug || '-'}</span>
             </p>
             <form onSubmit={handleSaveProjectMeta} className="mt-4 space-y-3">
+              <details className="rounded-lg border border-line bg-paper/60 px-3 py-2">
+                <summary className="cursor-pointer text-xs font-semibold text-ink">Metadata proyek (opsional)</summary>
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                  Isi hanya yang ingin diubah. Field kosong tidak dikirim ke API.
+                </p>
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label htmlFor="mnt-summary" className="block text-xs font-semibold text-ink">Ringkasan</label>
+                    <input
+                      id="mnt-summary"
+                      type="text"
+                      value={projectSummary}
+                      onChange={(e) => setProjectSummary(e.target.value)}
+                      maxLength={300}
+                      className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="mnt-description" className="block text-xs font-semibold text-ink">Deskripsi</label>
+                    <textarea
+                      id="mnt-description"
+                      rows={3}
+                      value={projectDescription}
+                      onChange={(e) => setProjectDescription(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label htmlFor="mnt-difficulty" className="block text-xs font-semibold text-ink">Kesulitan</label>
+                      <select
+                        id="mnt-difficulty"
+                        value={projectDifficulty}
+                        onChange={(e) => setProjectDifficulty(e.target.value as DifficultyLevel | '')}
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                      >
+                        <option value="">Tidak diubah</option>
+                        {selectableLevels.map((d) => (
+                          <option key={d.id} value={d.id}>{d.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="mnt-effort" className="block text-xs font-semibold text-ink">Jam/issue</label>
+                      <input
+                        id="mnt-effort"
+                        type="number"
+                        min={1}
+                        max={1000}
+                        value={projectEffort}
+                        onChange={(e) => setProjectEffort(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="mnt-stack" className="block text-xs font-semibold text-ink">Tech stack (pisahkan koma)</label>
+                    <input
+                      id="mnt-stack"
+                      type="text"
+                      value={projectStack}
+                      onChange={(e) => setProjectStack(e.target.value)}
+                      placeholder="React, TypeScript"
+                      className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="mnt-contributing" className="block text-xs font-semibold text-ink">URL panduan kontribusi</label>
+                    <input
+                      id="mnt-contributing"
+                      type="url"
+                      value={projectContributingUrl}
+                      onChange={(e) => setProjectContributingUrl(e.target.value)}
+                      placeholder="https://github.com/..."
+                      className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label htmlFor="mnt-chat-platform" className="block text-xs font-semibold text-ink">Kanal chat</label>
+                      <input
+                        id="mnt-chat-platform"
+                        type="text"
+                        value={projectChatPlatform}
+                        onChange={(e) => setProjectChatPlatform(e.target.value)}
+                        placeholder="GitHub Discussions"
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="mnt-chat-url" className="block text-xs font-semibold text-ink">URL chat</label>
+                      <input
+                        id="mnt-chat-url"
+                        type="url"
+                        value={projectChatUrl}
+                        onChange={(e) => setProjectChatUrl(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="mnt-steps" className="block text-xs font-semibold text-ink">Langkah kontribusi (satu per baris)</label>
+                    <textarea
+                      id="mnt-steps"
+                      rows={3}
+                      value={projectSteps}
+                      onChange={(e) => setProjectSteps(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink focus:border-brand-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </details>
+
               <div>
                 <label htmlFor="mnt-hours" className="block text-xs font-semibold text-ink">Jam mentoring</label>
                 <input
@@ -513,7 +658,7 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
                   type="text"
                   value={officeHours}
                   onChange={(e) => setOfficeHours(e.target.value)}
-                  placeholder="Sabtu, 10.00 WIB di Discord"
+                  placeholder="Sabtu, 10.00 WIB (GitHub Discussions)"
                   className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs text-ink focus:border-brand-500 focus:bg-white focus:outline-none"
                 />
               </div>

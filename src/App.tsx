@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import AppShell from './components/AppShell';
 import PageShell from './components/PageShell';
 import AdminPanelPage from './features/admin/AdminPanelPage';
@@ -7,19 +7,25 @@ import LoginPage from './features/auth/LoginPage';
 import OnboardingPage from './features/auth/OnboardingPage';
 import { mapApiMeToAuthUser, type ApiMeResponse, type AuthUser } from './features/auth/types';
 import DashboardPage from './features/dashboard/DashboardPage';
-import { DISCORD_URL } from './features/landing/data';
+import ForumPage from './features/forum/ForumPage';
+import ThreadPage from './features/forum/ThreadPage';
+import { AboutPage, ContactPage, PrivacyPage, TermsPage } from './features/info/InfoPages';
+import IssueDetailPage from './features/issues/IssueDetailPage';
+import { COMMUNITY_URL } from './features/landing/data';
 import LandingPage from './features/landing/LandingPage';
 import LearnPage from './features/learn/LearnPage';
 import MaintainerDashboardPage from './features/maintainer/MaintainerDashboardPage';
+import MetricsPage from './features/metrics/MetricsPage';
+import NotificationsPage from './features/notifications/NotificationsPage';
 import PublicPortfolioPage from './features/portfolio/PublicPortfolioPage';
-import { MOCK_PROJECTS } from './features/projects/mockData';
 import ProjectDetailPage from './features/projects/ProjectDetailPage';
 import ProjectsCatalogPage from './features/projects/ProjectsCatalogPage';
-import { MAX_ACTIVE_CLAIMS, type ProjectCategory, type ProjectRecord } from './features/projects/types';
+import type { ProjectCategory, ProjectRecord } from './features/projects/types';
 import SettingsPage from './features/settings/SettingsPage';
+import StatusPage from './features/status/StatusPage';
 import { api, ensureCsrfCookie, extractApiError } from './lib/api';
 import { Link, navigate, usePathname } from './lib/router';
-import { useCanonicalUrl } from './lib/seo';
+import { usePageMeta } from './lib/seo';
 
 /**
  * Akar aplikasi: memilih halaman berdasarkan pathname aktif, memeriksa sesi Sanctum
@@ -27,11 +33,11 @@ import { useCanonicalUrl } from './lib/seo';
  */
 export default function App() {
   const pathname = usePathname();
-  useCanonicalUrl(pathname);
+  usePageMeta(pathname);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [projects, setProjects] = useState<ProjectRecord[]>(() =>
-    MOCK_PROJECTS.map((p) => ({ ...p, is_active: true })),
-  );
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  /** true selama daftar project pertama masih dimuat; dipakai landing untuk skeleton. */
+  const [projectsLoading, setProjectsLoading] = useState(true);
   const [claimedIssueIds, setClaimedIssueIds] = useState<number[]>([]);
   /** true setelah pemeriksaan sesi pertama (`GET /api/v1/me`) selesai, berhasil atau tidak. */
   const [authReady, setAuthReady] = useState(false);
@@ -64,6 +70,7 @@ export default function App() {
 
   /** Muat daftar proyek aktif dari backend (`GET /api/v1/projects`). */
   const refreshProjects = useCallback(async () => {
+    setProjectsLoading(true);
     try {
       const res = await api.get<{
         data: {
@@ -80,31 +87,36 @@ export default function App() {
         }[];
       }>('/api/v1/projects');
 
-      if (!res.data.data?.length) return;
-      const live: ProjectRecord[] = res.data.data.map((p) => ({
+      const rows = res.data.data ?? [];
+      const live: ProjectRecord[] = rows.map((p) => ({
         slug: p.slug,
         name: p.title,
-        full_name: p.links.repository.replace(/^https?:\/\/github\.com\//, ''),
+        full_name: (p.links?.repository ?? '').replace(/^https?:\/\/github\.com\//, ''),
         category: p.category,
         difficulty: p.difficulty,
-        status: p.good_first_issue_count > 0 ? 'Butuh kontributor' : 'Aktif',
+        status: (p.good_first_issue_count ?? 0) > 0 ? 'Butuh kontributor' : 'Aktif',
         is_active: true,
         summary: p.summary,
         description: p.summary,
         tech_stack: p.tech_stack ?? [],
-        estimated_effort_hours: p.estimated_effort_hours ?? 2,
-        github_url: p.links.repository,
+        estimated_effort_hours: p.estimated_effort_hours ?? 0,
+        github_url: p.links?.repository ?? '',
         chat_channel: `#${p.slug}`,
-        chat_url: DISCORD_URL,
-        mentoring_hours: 'Lihat detail proyek',
-        office_hours: 'Di Discord Contribo',
+        chat_url: COMMUNITY_URL,
+        mentoring_hours: '',
+        office_hours: '',
         maintainers: [],
         contribution_steps: [],
         issues: [],
+        open_issue_count: p.open_issue_count ?? 0,
+        good_first_issue_count: p.good_first_issue_count ?? 0,
       }));
       setProjects(live);
     } catch {
-      // Tetap tampilkan proyek contoh bila backend tidak dapat dijangkau.
+      // Backend tidak dapat dijangkau: tampilkan keadaan kosong, bukan data contoh.
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
     }
   }, []);
 
@@ -126,7 +138,8 @@ export default function App() {
       pathname.startsWith('/onboarding') ||
       pathname.startsWith('/maintainer') ||
       pathname.startsWith('/admin') ||
-      pathname.startsWith('/settings')
+      pathname.startsWith('/settings') ||
+      pathname.startsWith('/notifications')
     ) {
       navigate('/');
     }
@@ -175,14 +188,7 @@ export default function App() {
   ): Promise<{ ok: boolean; message: string }> => {
     if (claimedIssueIds.includes(issueId)) return { ok: true, message: 'Issue sudah kamu klaim.' };
     if (!isLive) {
-      if (claimedIssueIds.length >= MAX_ACTIVE_CLAIMS) {
-        return {
-          ok: false,
-          message: `Batas ${MAX_ACTIVE_CLAIMS} klaim aktif tercapai. Lepas salah satu klaim dulu.`,
-        };
-      }
-      setClaimedIssueIds((prev) => [...prev, issueId]);
-      return { ok: true, message: 'Issue diklaim.' };
+      return { ok: false, message: 'Issue belum tersinkron ke backend, jadi belum bisa diklaim.' };
     }
 
     try {
@@ -200,8 +206,7 @@ export default function App() {
     isLive = false,
   ): Promise<{ ok: boolean; message: string }> => {
     if (!isLive) {
-      setClaimedIssueIds((prev) => prev.filter((id) => id !== issueId));
-      return { ok: true, message: 'Klaim dilepas.' };
+      return { ok: false, message: 'Issue belum tersinkron ke backend, jadi klaim belum bisa dilepas.' };
     }
     try {
       await ensureCsrfCookie();
@@ -214,7 +219,14 @@ export default function App() {
   };
 
   if (pathname === '/' || pathname === '') {
-    return <LandingPage user={user} onLogout={handleLogout} />;
+    return (
+      <LandingPage
+        user={user}
+        onLogout={handleLogout}
+        projects={projects}
+        projectsLoading={projectsLoading}
+      />
+    );
   }
 
   if (pathname === '/auth/callback' || pathname === '/auth/callback/') {
@@ -291,10 +303,81 @@ export default function App() {
     );
   }
 
+  if (pathname === '/notifications' || pathname === '/notifications/') {
+    return (
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+        <NotificationsPage user={user} />
+      </PageShell>
+    );
+  }
+
+  if (pathname === '/forum' || pathname === '/forum/') {
+    return (
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+        <ForumPage projects={projects} loading={projectsLoading} />
+      </PageShell>
+    );
+  }
+
+  if (pathname === '/metrics' || pathname === '/metrics/') {
+    return (
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+        <MetricsPage />
+      </PageShell>
+    );
+  }
+
+  if (pathname === '/status' || pathname === '/status/') {
+    return (
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+        <StatusPage />
+      </PageShell>
+    );
+  }
+
+  const infoPages: Record<string, ComponentType> = {
+    '/about': AboutPage,
+    '/contact': ContactPage,
+    '/privacy': PrivacyPage,
+    '/terms': TermsPage,
+  };
+  const InfoPage = infoPages[pathname.replace(/\/+$/, '')];
+  if (InfoPage) {
+    return (
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+        <InfoPage />
+      </PageShell>
+    );
+  }
+
   if (pathname === '/projects' || pathname === '/projects/') {
     return (
       <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <ProjectsCatalogPage user={user} projects={projects} claimedIssueIds={claimedIssueIds} />
+      </PageShell>
+    );
+  }
+
+  const threadMatch = pathname.match(/^\/threads\/([^/]+)\/?$/);
+  if (threadMatch) {
+    return (
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+        <ThreadPage id={decodeURIComponent(threadMatch[1])} user={user} />
+      </PageShell>
+    );
+  }
+
+  const issueMatch = pathname.match(/^\/issues\/([^/]+)\/?$/);
+  if (issueMatch) {
+    return (
+      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+        <IssueDetailPage
+          id={decodeURIComponent(issueMatch[1])}
+          user={user}
+          claimedIssueIds={claimedIssueIds}
+          onClaimIssue={handleClaimIssue}
+          onReleaseIssue={handleReleaseIssue}
+        />
       </PageShell>
     );
   }
@@ -305,7 +388,6 @@ export default function App() {
       <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <ProjectDetailPage
           slug={decodeURIComponent(projectMatch[1])}
-          projects={projects}
           user={user}
           claimedIssueIds={claimedIssueIds}
           onClaimIssue={handleClaimIssue}

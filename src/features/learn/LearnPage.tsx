@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AuthUser } from '../auth/types';
 import { CheckIcon, GitHubIcon } from '../landing/components/Icons';
-import { GITHUB_ORG_URL } from '../landing/data';
-import { api, ensureCsrfCookie } from '../../lib/api';
+import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
 
 interface LearningModule {
@@ -12,7 +11,7 @@ interface LearningModule {
   duration: string;
   summary: string;
   body: string[];
-  example_pr_url: string;
+  example_pr_url: string | null;
 }
 
 interface MarkdownTemplate {
@@ -22,96 +21,25 @@ interface MarkdownTemplate {
   content: string;
 }
 
-const MODULES: LearningModule[] = [
-  {
-    slug: 'memilih-dan-klaim-issue',
-    position: 1,
-    title: 'Memilih dan mengklaim issue pertama',
-    duration: '5 menit',
-    summary: 'Cara membaca label bidang, level, dan aturan batas 2 klaim aktif selama 7 hari.',
-    body: [
-      'Mulailah dari issue berlabel `good first issue` pada proyek yang bidangnya kamu minati. Baca deskripsi masalah dan komentar sebelumnya agar tidak salah arah.',
-      'Klik tombol Ambil Issue di halaman proyek Contribo. Sistem memberi waktu 7 hari dan membatasi maksimal 2 klaim aktif per orang supaya issue tidak macet.',
-      'Jika ternyata berhalangan, lepas klaimnya lebih awal agar mahasiswa lain bisa langsung melanjutkan.',
-    ],
-    example_pr_url: `${GITHUB_ORG_URL}/kantin-kampus/pull/42`,
-  },
-  {
-    slug: 'fork-branch-dan-commit-rapi',
-    position: 2,
-    title: 'Fork repo, buat branch, dan tulis commit yang jelas',
-    duration: '8 menit',
-    summary: 'Alur Git standar tim engineering: jangan pernah commit langsung ke branch main.',
-    body: [
-      'Fork repositori dari organisasi `github.com/contribo-id` ke akun GitHub-mu, lalu clone hasil fork tersebut ke komputer lokal.',
-      'Buat branch baru dengan nama yang menjelaskan perubahan, misalnya `fix/dark-mode-card` atau `feat/filter-harga`.',
-      'Pisahkan perubahan seperlunya saja. Hindari mengubah file atau spasi yang tidak berkaitan dengan issue agar diff PR mudah dibaca maintainer.',
-    ],
-    example_pr_url: `${GITHUB_ORG_URL}/commit-helper/pull/8`,
-  },
-  {
-    slug: 'membuka-pull-request-bermakna',
-    position: 3,
-    title: 'Membuka Pull Request yang siap direview',
-    duration: '7 menit',
-    summary: 'Struktur deskripsi PR, menautkan issue dengan Closes #nomor, dan melampirkan bukti uji.',
-    body: [
-      'Tulis ringkasan singkat tentang apa yang diubah dan mengapa. Sertakan `Closes #<nomor-issue>` di deskripsi PR agar GitHub dan Contribo otomatis menautkannya.',
-      'Untuk perubahan tampilan (UI), selalu sertakan screenshot sebelum dan sesudah. Untuk perubahan logika/API, jelaskan cara mengujinya atau sertakan unit test.',
-      'Pastikan semua pemeriksaan otomatis (lint, typecheck, test) hijau sebelum meminta review.',
-    ],
-    example_pr_url: `${GITHUB_ORG_URL}/kit-ui/pull/18`,
-  },
-  {
-    slug: 'menghadapi-review-dan-label-valid',
-    position: 4,
-    title: 'Menanggapi komentar review & syarat label contribo:valid',
-    duration: '6 menit',
-    summary: 'Revisi adalah bagian normal dari kolaborasi open source, bukan tanda gagal.',
-    body: [
-      'Maintainer menargetkan review pertama dalam 72 jam. Jika ada status `changes_requested`, baca komentarnya pelan-pelan dan push commit perbaikan di branch yang sama.',
-      'Setelah di-merge, maintainer menilai apakah kontribusi benar-benar menyelesaikan masalah secara bermakna lalu memberi label `contribo:valid`.',
-      'PR yang hanya mengubah typo kecil atau spasi tanpa konteks akan diberi label `contribo:invalid` dan tidak masuk ke portofolio publik.',
-    ],
-    example_pr_url: `${GITHUB_ORG_URL}/cek-hoaks/pull/17`,
-  },
-];
+interface ApiLearningModule {
+  slug: string;
+  title: string;
+  summary: string;
+  position: number;
+  body?: string;
+  example_pr_url?: string | null;
+}
 
-const TEMPLATES: MarkdownTemplate[] = [
-  {
-    id: 'pr',
-    title: 'Template Pull Request',
-    usage: 'Salin saat membuka PR baru di repositori contribo-id.',
-    content: `## Ringkasan perubahan
-Jelaskan secara singkat apa yang diubah dan alasannya.
-
-Closes #<nomor-issue>
-
-## Cara menguji
-1. Jalankan \`npm run dev\` (atau perintah lokal proyek)
-2. Buka halaman/endpoint terkait
-3. Pastikan perilaku sesuai kriteria issue
-
-## Bukti / Screenshot (jika ada perubahan UI)
-<!-- Tempel screenshot sebelum & sesudah di sini -->`,
-  },
-  {
-    id: 'issue',
-    title: 'Template Laporan Bug / Issue',
-    usage: 'Dipakai maintainer atau kontributor saat mengusulkan perbaikan.',
-    content: `## Masalah
-Jelaskan perilaku yang terjadi saat ini dan perilaku yang diharapkan.
-
-## Langkah reproduksi
-1. Buka ...
-2. Klik ...
-3. Terjadi error ...
-
-## Kriteria selesai
-- [ ] Perilaku sesuai harapan
-- [ ] Tidak memunculkan error di console / test lolos`,
-  },
-];
+interface ApiTemplate {
+  id?: string | number;
+  slug?: string;
+  name?: string;
+  title?: string;
+  body?: string;
+  content?: string;
+  usage?: string;
+  description?: string;
+}
 
 interface Props {
   user: AuthUser | null;
@@ -124,42 +52,63 @@ interface Props {
  */
 export default function LearnPage({ user }: Props) {
   const [tab, setTab] = useState<'modules' | 'templates'>('modules');
-  const [modules, setModules] = useState<LearningModule[]>(MODULES);
-  const [selectedSlug, setSelectedSlug] = useState<string>(MODULES[0].slug);
+  const [modules, setModules] = useState<LearningModule[]>([]);
+  const [templates, setTemplates] = useState<MarkdownTemplate[]>([]);
+  const [selectedSlug, setSelectedSlug] = useState<string>('');
   const [completed, setCompleted] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Muat daftar modul belajar dari backend (`GET /api/v1/learning/modules`).
+  // Muat modul dan template sekaligus; tidak ada konten cadangan di frontend.
   useEffect(() => {
     let active = true;
-    api
-      .get<{ data: { slug: string; title: string; summary: string; position: number; body?: string; example_pr_url?: string | null }[] }>(
-        '/api/v1/learning/modules',
-      )
-      .then((res) => {
-        if (!active || !res.data.data?.length) return;
-        const mapped: LearningModule[] = res.data.data.map((m, idx) => ({
+    setLoading(true);
+    setLoadError(null);
+    Promise.all([
+      api.get<{ data: ApiLearningModule[] }>('/api/v1/learning/modules'),
+      api.get<{ data: ApiTemplate[] }>('/api/v1/templates'),
+    ])
+      .then(([moduleRes, templateRes]) => {
+        if (!active) return;
+        const mapped: LearningModule[] = (moduleRes.data.data ?? []).map((m, idx) => ({
           slug: m.slug,
           position: m.position ?? idx + 1,
           title: m.title,
           duration: '5–8 menit',
           summary: m.summary,
-          body: m.body ? m.body.split(/\n{2,}/) : [m.summary],
-          example_pr_url: m.example_pr_url ?? GITHUB_ORG_URL,
+          body: m.body ? m.body.split(/\n{2,}/) : [],
+          example_pr_url: m.example_pr_url ?? null,
         }));
         setModules(mapped);
-        setSelectedSlug(mapped[0].slug);
+        setSelectedSlug((prev) => (mapped.some((m) => m.slug === prev) ? prev : mapped[0]?.slug ?? ''));
+
+        const mappedTemplates: MarkdownTemplate[] = (templateRes.data.data ?? []).map((t, idx) => ({
+          id: String(t.id ?? t.slug ?? t.name ?? idx),
+          title: t.title ?? t.name ?? `Template ${idx + 1}`,
+          usage: t.usage ?? t.description ?? 'Template resmi Contribo.',
+          content: t.content ?? t.body ?? '',
+        }));
+        setTemplates(mappedTemplates.filter((t) => t.content.trim().length > 0));
       })
-      .catch(() => {
-        // Fallback ke modul bawaan bila API tidak dapat dijangkau.
+      .catch((err) => {
+        if (!active) return;
+        setModules([]);
+        setTemplates([]);
+        setLoadError(extractApiError(err, 'Modul belajar belum bisa dimuat.'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   // Muat detail isi modul saat dipilih (`GET /api/v1/learning/modules/{slug}`).
   useEffect(() => {
+    if (!selectedSlug) return;
     let active = true;
     api
       .get<{ data: { slug: string; body?: string; example_pr_url?: string | null } }>(
@@ -242,7 +191,7 @@ export default function LearnPage({ user }: Props) {
           <div className="flex gap-6 text-sm font-semibold" role="tablist" aria-label="Bagian belajar">
             {([
               ['modules', `Modul belajar (${modules.length})`],
-              ['templates', `Template Issue & PR (${TEMPLATES.length})`],
+              ['templates', `Template Issue & PR (${templates.length})`],
             ] as const).map(([id, label]) => {
               const on = tab === id;
               return (
@@ -270,6 +219,26 @@ export default function LearnPage({ user }: Props) {
       </div>
 
       {tab === 'modules' ? (
+        loading ? (
+          <div className="mt-8 grid gap-6 lg:grid-cols-[320px_1fr]" aria-label="Memuat modul">
+            <div className="h-72 animate-pulse rounded-2xl border border-line bg-white" />
+            <div className="h-96 animate-pulse rounded-2xl border border-line bg-white" />
+          </div>
+        ) : modules.length === 0 || !activeModule ? (
+          <div className="mt-8 rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
+            <p className="text-base font-bold text-ink">Belum ada modul belajar.</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+              {loadError ?? 'Admin belum menerbitkan modul. Modul yang dipublikasikan akan tampil di sini.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600"
+            >
+              Coba muat ulang
+            </button>
+          </div>
+        ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-[320px_1fr]">
           {/* Daftar modul di kiri */}
           <nav aria-label="Daftar modul belajar" className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white self-start">
@@ -322,14 +291,18 @@ export default function LearnPage({ user }: Props) {
             </div>
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-              <a
-                href={activeModule.example_pr_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-ink"
-              >
-                <GitHubIcon size={15} /> Lihat contoh PR di GitHub
-              </a>
+              {activeModule.example_pr_url ? (
+                <a
+                  href={activeModule.example_pr_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-ink"
+                >
+                  <GitHubIcon size={15} /> Lihat contoh PR di GitHub
+                </a>
+              ) : (
+                <span />
+              )}
 
               {user ? (
                 <button
@@ -353,9 +326,17 @@ export default function LearnPage({ user }: Props) {
             </div>
           </article>
         </div>
+        )
+      ) : templates.length === 0 ? (
+        <div className="mt-8 rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
+          <p className="text-base font-bold text-ink">Belum ada template.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+            {loadError ?? 'Template issue dan pull request belum diterbitkan admin.'}
+          </p>
+        </div>
       ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          {TEMPLATES.map((tpl) => (
+          {templates.map((tpl) => (
             <section key={tpl.id} className="flex flex-col rounded-2xl border border-line bg-white p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>

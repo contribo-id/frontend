@@ -1,29 +1,44 @@
 import { Link } from '../../../lib/router';
-import { DISCORD_URL, GITHUB_ORG_URL } from '../data';
+import { COMMUNITY_URL, GITHUB_ORG_URL } from '../data';
 import { BrandMark } from './Navbar';
 
-/** Kolom tautan footer. Tautan internal memakai SPA Link, tautan "#" menunggu halaman aslinya. */
+/** Kolom tautan footer. Semua tautan internal memakai SPA Link agar tidak memuat ulang halaman. */
 const COLUMNS: { title: string; links: [label: string, href: string, internal?: boolean][] }[] = [
   {
     title: 'Platform',
     links: [
       ['Projects', '/projects', true],
-      ['How It Works', '/#how-it-works', true],
-      ['Discussions', '/#discussions', true],
-      ['Community', '/#community', true],
+      ['Forum', '/forum', true],
+      ['Belajar', '/learn', true],
+      ['Metrik', '/metrics', true],
+      ['Status layanan', '/status', true],
     ],
   },
   {
-    title: 'Categories',
+    title: 'Kategori',
     links: [
-      ['Web Dev', '/projects', true],
-      ['Machine Learning', '/projects', true],
-      ['Tools', '/projects', true],
-      ['Mobile & UI/UX', '/projects', true],
+      ['Web', '/projects?category=web', true],
+      ['Mobile', '/projects?category=mobile', true],
+      ['Data & AI', '/projects?category=data-ai', true],
+      ['Tools', '/projects?category=tools', true],
     ],
   },
-  { title: 'Channels', links: [['GitHub Org', GITHUB_ORG_URL], ['Discord', DISCORD_URL]] },
-  { title: 'Guidelines', links: [['Modul Belajar & Template', '/learn', true], ['Cara kerja', '/#how-it-works', true], ['Pengaturan akun', '/settings', true]] },
+  {
+    title: 'Komunitas',
+    links: [
+      ['GitHub Org', GITHUB_ORG_URL],
+      ['GitHub Discussions', COMMUNITY_URL],
+      ['Tentang Contribo', '/about', true],
+      ['Kontak', '/contact', true],
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      ['Kebijakan Privasi', '/privacy', true],
+      ['Syarat & Ketentuan', '/terms', true],
+    ],
+  },
 ];
 
 export default function Footer() {
@@ -45,7 +60,7 @@ export default function Footer() {
                   {internal ? (
                     <Link className="transition-colors hover:text-ink" to={href}>{label}</Link>
                   ) : (
-                    <a className="transition-colors hover:text-ink" href={href}>{label}</a>
+                    <a className="transition-colors hover:text-ink" href={href} target="_blank" rel="noreferrer">{label}</a>
                   )}
                 </li>
               ))}
@@ -55,8 +70,12 @@ export default function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-5 text-xs text-slate-500 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Contribo</p>
-          <p className="font-mono">contribo.id</p>
+          <p>© {new Date().getFullYear()} Contribo · Dibuat oleh komunitas</p>
+          <p className="flex gap-4">
+            <Link to="/privacy" className="hover:text-ink">Privasi</Link>
+            <Link to="/terms" className="hover:text-ink">Syarat</Link>
+            <span className="font-mono">contribo.id</span>
+          </p>
         </div>
       </div>
     </footer>

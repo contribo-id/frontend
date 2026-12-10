@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link } from '../../../lib/router';
-import { DISCORD_URL } from '../data';
+
 import { ArrowRightIcon, ChatIcon, CheckIcon } from './Icons';
 import ContributionLoop from './illustrations/ContributionLoop';
 import Reveal from './Reveal';
@@ -8,7 +8,7 @@ import Reveal from './Reveal';
 const HIGHLIGHTS = [
   'Web, machine learning, tools, dan project kampus lainnya',
   'Alur kerja GitHub yang sama dengan tim engineering',
-  'Forum per project, plus Discord untuk ngobrol cepat',
+  'Forum per project, plus GitHub Discussions untuk ngobrol cepat',
 ];
 
 /** Hero dua kolom: proposisi nilai di kiri, ilustrasi siklus kontribusi di kanan. */
@@ -36,9 +36,9 @@ export default function Hero() {
               Lihat Proyek Terbuka
               <ArrowRightIcon size={18} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <a href={DISCORD_URL} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 font-semibold text-ink transition hover:border-slate-400">
-              <ChatIcon size={18} /> Gabung Discord
-            </a>
+            <Link to="/forum" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 font-semibold text-ink transition hover:border-slate-400">
+              <ChatIcon size={18} /> Forum komunitas
+            </Link>
           </div>
           <ul className="mt-10 space-y-2.5">
             {HIGHLIGHTS.map((h) => (

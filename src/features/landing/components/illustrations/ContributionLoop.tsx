@@ -20,7 +20,7 @@ const LOOP_DURATION_MS = 10_000;
 const STAGES = [
   { label: 'Pilih issue', sub: 'good first issue', x: 230, y: 90, status: '$ gh issue view 38' },
   { label: 'Kerjakan', sub: 'di GitHub Org', x: 370, y: 210, status: '$ git push origin fix-38' },
-  { label: 'Diskusi', sub: 'forum + Discord', x: 230, y: 330, status: '3 balasan baru' },
+  { label: 'Diskusi', sub: 'forum + GitHub', x: 230, y: 330, status: '3 balasan baru' },
   { label: 'Portofolio', sub: 'PR terverifikasi', x: 90, y: 210, status: '✓ merged · valid' },
 ];
 
@@ -89,7 +89,7 @@ export default function ContributionLoop() {
   return (
     <figure className="relative mx-auto w-full max-w-[480px]">
       <svg viewBox="0 0 460 420" className="is-visible h-auto w-full font-sans" role="img" aria-labelledby="loop-title">
-        <title id="loop-title">Siklus kontribusi: pilih issue, kerjakan di GitHub, diskusi di forum dan Discord, lalu masuk portofolio.</title>
+        <title id="loop-title">Siklus kontribusi: pilih issue, kerjakan di GitHub, diskusi di forum dan GitHub Discussions, lalu masuk portofolio.</title>
 
         {/* Jalur dasar, jejak progres, dan titik yang berjalan (di belakang kartu tahap) */}
         <path ref={pathRef} d={LOOP_PATH} fill="none" stroke="var(--color-line)" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />

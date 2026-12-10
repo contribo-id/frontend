@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '../../../lib/router';
 import type { AuthUser } from '../../auth/types';
-import { DISCORD_URL } from '../data';
+import { COMMUNITY_URL } from '../data';
 import { useActiveSection } from '../hooks';
 import { ChatIcon, CloseIcon, GitHubIcon, MenuIcon } from './Icons';
 
@@ -104,7 +104,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5" aria-label="Navigasi utama">
         <a href="#top" aria-label="Contribo, ke atas halaman" onClick={() => setClicked(null)}><BrandMark /></a>
 
-        <ul ref={listRef} className="relative hidden items-center gap-1 md:flex" onMouseLeave={() => setHovered(null)}>
+        <ul ref={listRef} className="relative hidden items-center gap-1 xl:flex" onMouseLeave={() => setHovered(null)}>
           {/* Pil latar yang bergeser */}
           <span
             aria-hidden="true"
@@ -139,9 +139,15 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
           })}
         </ul>
 
-        <div className="hidden items-center gap-2 md:flex">
-          <a href={DISCORD_URL} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100">
-            <ChatIcon size={16} /> Discord
+        <div className="hidden items-center gap-2 xl:flex">
+          <Link to="/learn" className="inline-flex items-center rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100">
+            Belajar
+          </Link>
+          <Link to="/forum" className="inline-flex items-center rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100">
+            Forum
+          </Link>
+          <a href={COMMUNITY_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100">
+            <ChatIcon size={16} /> Diskusi
           </a>
           {user ? (
             <>
@@ -180,7 +186,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
         </div>
 
         <button
-          className="rounded-lg p-2 text-ink md:hidden"
+          className="rounded-lg p-2 text-ink xl:hidden"
           aria-label={open ? 'Tutup menu' : 'Buka menu'}
           aria-expanded={open}
           aria-controls="mobile-menu"
@@ -191,7 +197,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
       </nav>
 
       {open && (
-        <div id="mobile-menu" className="enter border-t border-line bg-white px-5 pb-5 pt-2 md:hidden">
+        <div id="mobile-menu" className="enter border-t border-line bg-white px-5 pb-5 pt-2 xl:hidden">
           {LINKS.map((l) => {
             const active = l.href === activeHref;
             return (
@@ -211,6 +217,12 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
             );
           })}
           <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link to="/learn" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
+              Belajar
+            </Link>
+            <Link to="/forum" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
+              Forum
+            </Link>
             {user ? (
               <>
                 <Link to="/dashboard" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
@@ -235,6 +247,14 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
               </>
             )}
           </div>
+          <a
+            href={COMMUNITY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-line py-2.5 text-sm font-semibold text-slate-700"
+          >
+            <ChatIcon size={16} /> Diskusi
+          </a>
         </div>
       )}
     </header>

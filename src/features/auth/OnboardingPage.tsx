@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react';
-import { MOCK_PROJECTS } from '../projects/mockData';
+import { useState } from 'react';
 import {
   DIFFICULTY_LABEL,
   PROJECT_CATEGORIES,
@@ -43,13 +42,6 @@ export default function OnboardingPage({ user, onSavePreferences }: Props) {
   const [consent, setConsent] = useState<boolean>(user?.onboarded ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const matchingIssueCount = useMemo(() => {
-    return MOCK_PROJECTS.filter((p) => areas.includes(p.category)).reduce(
-      (sum, p) => sum + p.issues.filter((iss) => iss.claimed_by === null).length,
-      0,
-    );
-  }, [areas]);
 
   if (!user) {
     return (
@@ -236,7 +228,7 @@ export default function OnboardingPage({ user, onSavePreferences }: Props) {
       {/* Footer aksi */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
         <p className="text-xs text-slate-600">
-          Ditemukan <span className="font-mono font-bold text-ink">{matchingIssueCount}</span> issue terbuka di bidang pilihanmu (level {DIFFICULTY_LABEL[level]}).
+          Rekomendasi issue di bidang pilihanmu (level {DIFFICULTY_LABEL[level]}) akan muncul di dashboard setelah onboarding selesai.
         </p>
         <div className="flex items-center gap-3">
           {user.onboarded && (

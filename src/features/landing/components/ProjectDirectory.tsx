@@ -1,23 +1,32 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from '../../../lib/router';
-import { CATEGORIES, GITHUB_ORG_URL, PROJECTS, type CategoryFilter } from '../data';
+import {
+  CATEGORY_BADGE_STYLE,
+  DIFFICULTY_LABEL,
+  PROJECT_CATEGORIES,
+  type ProjectCategory,
+  type ProjectRecord,
+} from '../../projects/types';
 import { ArrowRightIcon, GitHubIcon } from './Icons';
 import Reveal from './Reveal';
 
+type CategoryFilter = 'all' | ProjectCategory;
+
 interface Props {
-  /** Dipanggil saat tautan "Diskusi" pada kartu diklik, dengan slug project-nya. */
-  onOpenDiscussion: (projectSlug: string) => void;
+  projects: ProjectRecord[];
+  loading?: boolean;
 }
 
-/** Direktori project dengan filter kategori. Kartu muncul bertahap setiap filter berganti. */
-export default function ProjectDirectory({ onOpenDiscussion }: Props) {
+/** Direktori project dengan filter kategori; datanya berasal dari API. */
+export default function ProjectDirectory({ projects, loading = false }: Props) {
   const [category, setCategory] = useState<CategoryFilter>('all');
 
   const visible = useMemo(
-    () => (category === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === category)),
-    [category],
+    () => (category === 'all' ? projects : projects.filter((p) => p.category === category)),
+    [category, projects],
   );
-  const countFor = (id: CategoryFilter) => (id === 'all' ? PROJECTS.length : PROJECTS.filter((p) => p.category === id).length);
+  const countFor = (id: CategoryFilter) =>
+    id === 'all' ? projects.length : projects.filter((p) => p.category === id).length;
 
   return (
     <section id="projects" className="scroll-mt-16 bg-paper">
@@ -36,12 +45,12 @@ export default function ProjectDirectory({ onOpenDiscussion }: Props) {
             >
               Buka katalog lengkap <ArrowRightIcon size={15} />
             </Link>
-            <p className="font-mono text-xs text-slate-500">Contoh tampilan · data asli diambil dari GitHub</p>
+            <p className="font-mono text-xs text-slate-500">Data langsung dari contribo.id</p>
           </div>
         </Reveal>
 
         <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter kategori project">
-          {CATEGORIES.map((c) => {
+          {PROJECT_CATEGORIES.map((c) => {
             const on = c.id === category;
             return (
               <button
@@ -59,18 +68,45 @@ export default function ProjectDirectory({ onOpenDiscussion }: Props) {
 
         <p className="sr-only" aria-live="polite">{visible.length} project ditampilkan</p>
 
-        {/* key={category}: seluruh grid dipasang ulang supaya animasi masuk diputar lagi */}
-        <div key={category} className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((p, i) => {
-            const categoryLabel = CATEGORIES.find((c) => c.id === p.category)?.label;
-            return (
+        {loading ? (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Memuat project">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-56 animate-pulse rounded-2xl border border-line bg-white" />
+            ))}
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="mt-8 rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
+            <p className="text-sm font-semibold text-ink">
+              {projects.length === 0 ? 'Belum ada project yang terdaftar.' : 'Belum ada project di kategori ini.'}
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">
+              {projects.length === 0
+                ? 'Project yang aktif di organisasi Contribo akan muncul di sini begitu ditambahkan oleh admin.'
+                : 'Coba pilih kategori lain untuk melihat project yang tersedia.'}
+            </p>
+            <Link
+              to="/forum"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:border-slate-400"
+            >
+              Lihat forum komunitas <ArrowRightIcon size={15} />
+            </Link>
+          </div>
+        ) : (
+          /* key={category}: seluruh grid dipasang ulang supaya animasi masuk diputar lagi */
+          <div key={category} className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((p, i) => (
               <article
                 key={p.slug}
                 className="enter group flex flex-col rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-0.5 hover:border-slate-400"
                 style={{ '--delay': `${i * 0.05}s` } as CSSProperties}
               >
                 <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                  <span className="font-semibold text-ink">{categoryLabel} · {p.difficulty}</span>
+                  <span className="font-semibold text-ink">
+                    <span className={`mr-1.5 rounded-full px-2 py-0.5 ring-1 ${CATEGORY_BADGE_STYLE[p.category] ?? 'bg-slate-50 text-slate-700 ring-slate-200'}`}>
+                      {PROJECT_CATEGORIES.find((c) => c.id === p.category)?.label ?? p.category}
+                    </span>
+                    · {DIFFICULTY_LABEL[p.difficulty] ?? p.difficulty}
+                  </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className={`h-1.5 w-1.5 rounded-full ${p.status === 'Butuh kontributor' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                     {p.status}
@@ -79,23 +115,21 @@ export default function ProjectDirectory({ onOpenDiscussion }: Props) {
 
                 <Link to={`/projects/${p.slug}`} className="mt-3.5 block">
                   <h3 className="text-lg font-bold text-ink transition-colors group-hover:text-brand-600">{p.name}</h3>
-                  <p className="mt-0.5 font-mono text-xs text-slate-500">contribo-id/{p.slug}</p>
+                  <p className="mt-0.5 font-mono text-xs text-slate-500">{p.full_name}</p>
                 </Link>
                 <p className="mt-2.5 flex-1 text-[15px] leading-relaxed text-slate-600">{p.summary}</p>
 
-                <p className="mt-4 font-mono text-[11px] text-slate-500">{p.stack.join(' · ')}</p>
+                <p className="mt-4 font-mono text-[11px] text-slate-500">{p.tech_stack.join(' · ')}</p>
 
                 <div className="mt-4 flex items-center gap-4 border-t border-line pt-4 text-sm font-semibold">
-                  <a className="inline-flex items-center gap-1.5 text-slate-600 hover:text-ink" href={`${GITHUB_ORG_URL}/${p.slug}`}>
-                    <GitHubIcon size={15} /> Repo
-                  </a>
-                  <a
-                    className="text-slate-600 hover:text-ink"
-                    href="#discussions"
-                    onClick={() => onOpenDiscussion(p.slug)}
-                  >
+                  {p.github_url && (
+                    <a className="inline-flex items-center gap-1.5 text-slate-600 hover:text-ink" href={p.github_url} target="_blank" rel="noreferrer">
+                      <GitHubIcon size={15} /> Repo
+                    </a>
+                  )}
+                  <Link className="text-slate-600 hover:text-ink" to={`/projects/${p.slug}?tab=diskusi`}>
                     Diskusi
-                  </a>
+                  </Link>
                   <Link
                     to={`/projects/${p.slug}`}
                     className="ml-auto inline-flex items-center gap-1 text-brand-600 hover:text-brand-700"
@@ -104,9 +138,9 @@ export default function ProjectDirectory({ onOpenDiscussion }: Props) {
                   </Link>
                 </div>
               </article>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

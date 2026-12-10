@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
 import {
   BadgeIcon,
   CheckIcon,
@@ -12,7 +13,6 @@ import {
 } from '../projects/types';
 import { api } from '../../lib/api';
 import { Link } from '../../lib/router';
-import { findPortfolioByLogin } from './mockData';
 import type { PublicPortfolio } from './types';
 
 interface Props {
@@ -150,18 +150,20 @@ function mapApiToPortfolio(
 
 /**
  * Halaman Profil Portofolio Publik (`/u/:username`).
- * Mengambil data langsung dari `GET /api/v1/users/{login}/portfolio`, dengan fallback
- * ke profil contoh hanya untuk username contoh bila belum ada di database lokal.
+ * Data diambil dari `GET /api/v1/users/{login}/portfolio`; tidak ada profil contoh.
+ * Kegagalan jaringan dibedakan dari 404 agar pengguna tidak mengira profilnya dihapus.
  */
 export default function PublicPortfolioPage({ username, isOwner = false }: Props) {
   const [profile, setProfile] = useState<(PublicPortfolio & { avatar_url?: string | null }) | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [areaFilter, setAreaFilter] = useState<'all' | ProjectCategory>('all');
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let active = true;
     setLoading(true);
+    setLoadError(null);
     setAreaFilter('all');
 
     Promise.all([
@@ -176,9 +178,11 @@ export default function PublicPortfolioPage({ username, isOwner = false }: Props
         if (!active) return;
         setProfile(mapApiToPortfolio(portRes.data.data, actRes.data.data.heatmap ?? []));
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
-        setProfile(findPortfolioByLogin(username) ?? null);
+        setProfile(null);
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        setLoadError(status === 404 ? 'notfound' : 'network');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -188,6 +192,11 @@ export default function PublicPortfolioPage({ username, isOwner = false }: Props
       active = false;
     };
   }, [username]);
+
+  useEffect(() => {
+    const cleanup = load();
+    return cleanup;
+  }, [load]);
 
   const visiblePrs = useMemo(() => {
     if (!profile) return [];
@@ -205,15 +214,33 @@ export default function PublicPortfolioPage({ username, isOwner = false }: Props
   }
 
   if (!profile) {
+    const isNetworkError = loadError === 'network';
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">404 · Profil tidak ditemukan</p>
-        <h1 className="mt-3 text-2xl font-extrabold text-ink">Portofolio &ldquo;@{username}&rdquo; belum tersedia.</h1>
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">
+          {isNetworkError ? 'Koneksi gagal' : '404 · Profil tidak ditemukan'}
+        </p>
+        <h1 className="mt-3 text-2xl font-extrabold text-ink">
+          {isNetworkError
+            ? 'Portofolio belum bisa dimuat.'
+            : `Portofolio “@${username}” belum tersedia.`}
+        </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Profil mungkin disembunyikan pemiliknya (pengaturan privasi) atau username belum terdaftar.
+          {isNetworkError
+            ? 'Server contribo.id tidak dapat dihubungi. Periksa koneksimu, lalu coba lagi.'
+            : 'Profil mungkin disembunyikan pemiliknya (pengaturan privasi) atau username belum terdaftar.'}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          {isOwner && (
+          {isNetworkError && (
+            <button
+              type="button"
+              onClick={() => load()}
+              className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
+            >
+              Coba lagi
+            </button>
+          )}
+          {!isNetworkError && isOwner && (
             <Link
               to="/settings"
               className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"

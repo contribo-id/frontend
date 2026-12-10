@@ -15,7 +15,7 @@ const VALUES = [
   {
     illustration: ChannelsIllustration,
     title: 'Teman diskusi yang tetap ada',
-    text: 'Pertanyaan per project ditulis di forum supaya jawabannya tidak hilang. Untuk ngobrol cepat, pair programming, atau office hours, ada Discord.',
+    text: 'Pertanyaan per project ditulis di forum supaya jawabannya tidak hilang. Untuk ngobrol cepat, cari tim, atau office hours, ada GitHub Discussions.',
   },
 ];
 

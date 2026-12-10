@@ -52,6 +52,9 @@ export interface ProjectRecord {
   maintainers: MaintainerInfo[];
   contribution_steps: string[];
   issues: ProjectIssue[];
+  /** Ringkasan dari `GET /api/v1/projects`; issue lengkap baru dimuat di halaman detail. */
+  open_issue_count?: number;
+  good_first_issue_count?: number;
 }
 
 export const PROJECT_CATEGORIES: { id: 'all' | ProjectCategory; label: string }[] = [

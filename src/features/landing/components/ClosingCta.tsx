@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { DISCORD_URL, GITHUB_ORG_URL } from '../data';
+import { COMMUNITY_URL, GITHUB_ORG_URL } from '../data';
 import { ChatIcon, GitHubIcon } from './Icons';
 import Reveal from './Reveal';
 
@@ -21,14 +21,14 @@ export default function ClosingCta() {
         <div className="relative max-w-xl">
           <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Issue pertamamu sudah menunggu.</h2>
           <p className="mt-4 text-[17px] leading-relaxed text-slate-300">
-            Buka GitHub Org, pilih repo yang menarik, lalu cari label <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-sm text-white">good first issue</span>. Bingung mulai dari mana? Tanya saja di Discord.
+            Buka GitHub Org, pilih repo yang menarik, lalu cari label <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-sm text-white">good first issue</span>. Bingung mulai dari mana? Tanya di GitHub Discussions.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href={GITHUB_ORG_URL} className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-ink transition hover:bg-brand-100">
               <GitHubIcon size={18} /> Buka GitHub Org
             </a>
-            <a href={DISCORD_URL} className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 font-semibold text-white transition hover:bg-white/10">
-              <ChatIcon size={18} /> Join Discord
+            <a href={COMMUNITY_URL} className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 font-semibold text-white transition hover:bg-white/10">
+              <ChatIcon size={18} /> GitHub Discussions
             </a>
           </div>
         </div>

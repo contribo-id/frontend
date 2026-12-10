@@ -36,7 +36,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Kalau buntu, tanya ke mana?',
-    a: 'Setiap project punya forum diskusi, jadi jawabannya bisa dibaca kontributor lain juga. Untuk ngobrol cepat atau office hours dengan maintainer, pakai Discord.',
+    a: 'Setiap project punya forum diskusi, jadi jawabannya bisa dibaca kontributor lain juga. Untuk ngobrol cepat atau office hours dengan maintainer, pakai GitHub Discussions.',
   },
 ];
 

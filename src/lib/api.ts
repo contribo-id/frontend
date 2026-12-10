@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+/** API produksi menjadi default; `VITE_API_URL` tetap bisa menimpa untuk pengembangan lokal. */
+export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'https://api.contribo.id').replace(/\/$/, '');
 
 /**
  * Klien HTTP ke contribo-api (lihat docs/05-API-CONTRACT.md §3).

@@ -22,8 +22,10 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
   const navLinks = user
     ? [
         { to: '/projects', label: 'Projects', active: pathname.startsWith('/projects') },
+        { to: '/forum', label: 'Forum', active: pathname.startsWith('/forum') },
         { to: '/learn', label: 'Belajar', active: pathname.startsWith('/learn') },
         { to: '/dashboard', label: 'Dashboard', active: pathname.startsWith('/dashboard') },
+        { to: '/notifications', label: 'Notifikasi', active: pathname.startsWith('/notifications') },
         ...(user.role === 'maintainer' || user.role === 'admin'
           ? [{ to: '/maintainer', label: 'Maintainer', active: pathname.startsWith('/maintainer') }]
           : []),
@@ -37,7 +39,9 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
     : [
         { to: '/', label: 'Beranda', active: pathname === '/' },
         { to: '/projects', label: 'Projects', active: pathname.startsWith('/projects') },
+        { to: '/forum', label: 'Forum', active: pathname.startsWith('/forum') },
         { to: '/learn', label: 'Belajar', active: pathname.startsWith('/learn') },
+        { to: '/metrics', label: 'Metrik', active: pathname.startsWith('/metrics') },
       ];
 
   return (
@@ -48,7 +52,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
             <BrandMark />
           </Link>
 
-          <ul className="hidden items-center gap-1 md:flex">
+          <ul className="hidden items-center gap-1 lg:flex">
             {navLinks.map((item) => (
               <li key={item.to}>
                 <Link
@@ -64,7 +68,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
             ))}
           </ul>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {user ? (
               <>
                 <Link
@@ -105,7 +109,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
 
           <button
             type="button"
-            className="rounded-lg p-2 text-ink md:hidden"
+            className="rounded-lg p-2 text-ink lg:hidden"
             aria-label={open ? 'Tutup menu' : 'Buka menu'}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -115,7 +119,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
         </nav>
 
         {open && (
-          <div className="enter border-t border-line bg-white px-5 pb-5 pt-2 md:hidden">
+          <div className="enter border-t border-line bg-white px-5 pb-5 pt-2 lg:hidden">
             {navLinks.map((item) => (
               <Link
                 key={item.to}

@@ -4,5 +4,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://contribo.id/</loc></url>
   <url><loc>https://contribo.id/projects</loc></url>
+  <url><loc>https://contribo.id/forum</loc></url>
   <url><loc>https://contribo.id/learn</loc></url>
+  <url><loc>https://contribo.id/metrics</loc></url>
+  <url><loc>https://contribo.id/status</loc></url>
+  <url><loc>https://contribo.id/about</loc></url>
+  <url><loc>https://contribo.id/contact</loc></url>
+  <url><loc>https://contribo.id/privacy</loc></url>
+  <url><loc>https://contribo.id/terms</loc></url>
 </urlset>

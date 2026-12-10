@@ -76,7 +76,7 @@ export function ChannelsIllustration() {
       </g>
       <g className="pop" style={delay(0.55)}>
         <rect x="70" y="46" width="124" height="40" rx="12" fill="var(--color-brand-600)" />
-        <text x="82" y="62" fontSize="7" fontWeight="700" fill="#c7c5fa">#web-dev · Discord</text>
+        <text x="82" y="62" fontSize="7" fontWeight="700" fill="#c7c5fa">#web-dev · Diskusi</text>
         <text x="82" y="75" fontSize="8.5" fill="#fff">Pair 30 menit, yuk?</text>
       </g>
       <g className="pop" style={delay(0.95)}>

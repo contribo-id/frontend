@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { useEffect, useMemo, useState } from 'react';
 import type { AuthUser } from '../auth/types';
 import {
@@ -6,9 +7,9 @@ import {
   GitHubIcon,
   IssueIcon,
 } from '../landing/components/Icons';
-import { DISCORD_URL } from '../landing/data';
+import { COMMUNITY_URL } from '../landing/data';
 import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
-import { Link } from '../../lib/router';
+import { Link, navigate } from '../../lib/router';
 import AskMaintainerPanel from './components/AskMaintainerPanel';
 import ProjectForumTab from './components/ProjectForumTab';
 import ProjectKanbanTab from './components/ProjectKanbanTab';
@@ -69,7 +70,6 @@ interface ApiIssueItem {
 
 interface Props {
   slug: string;
-  projects: ProjectRecord[];
   user: AuthUser | null;
   claimedIssueIds: number[];
   onClaimIssue: (issueId: number, isLive: boolean) => Promise<{ ok: boolean; message: string }>;
@@ -83,22 +83,26 @@ type IssueFilter = 'all' | 'good_first' | 'available';
  * Halaman Detail Proyek (`/projects/:slug`).
  * Memuat data langsung dari `GET /api/v1/projects/{slug}`, `GET .../issues`,
  * `GET/PUT .../checklist`, `PUT/DELETE .../follow`, serta `POST/DELETE /api/v1/issues/{id}/claim`.
- * Jika proyek belum ada di database lokal (proyek contoh UI), fallback ke daftar `projects`.
+ * Tidak memakai data contoh: proyek yang gagal dimuat akan menampilkan keadaan kosong.
  */
 export default function ProjectDetailPage({
   slug,
-  projects,
   user,
   claimedIssueIds,
   onClaimIssue,
   onReleaseIssue,
 }: Props) {
-  const fallbackProject = projects.find((p) => p.slug === slug);
   const [liveProject, setLiveProject] = useState<ProjectRecord | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<'not-found' | 'network' | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const [activeTab, setActiveTab] = useState<DetailTab>('issues');
+  /** Tab awal bisa dibuka dari tautan `/projects/:slug?tab=diskusi`. */
+  const [activeTab, setActiveTab] = useState<DetailTab>(() => {
+    const tab = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
+    return tab === 'diskusi' || tab === 'forum' ? 'forum' : tab === 'kanban' ? 'kanban' : 'issues';
+  });
   const [issueFilter, setIssueFilter] = useState<IssueFilter>('all');
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [following, setFollowing] = useState(false);
@@ -110,6 +114,7 @@ export default function ProjectDetailPage({
     let active = true;
     setLoading(true);
     setFeedback(null);
+    setLoadError(null);
 
     Promise.all([
       api.get<{ data: ApiProjectDetail }>(`/api/v1/projects/${encodeURIComponent(slug)}`),
@@ -146,7 +151,7 @@ export default function ProjectDetailPage({
           estimated_effort_hours: p.estimated_effort_hours ?? 2,
           github_url: p.links.repository,
           chat_channel: p.chat?.platform ? p.chat.platform : `#${p.slug}`,
-          chat_url: p.chat?.url ?? DISCORD_URL,
+          chat_url: p.chat?.url ?? COMMUNITY_URL,
           mentoring_hours: firstMaintainer?.mentoring_hours || 'Belum diatur maintainer',
           office_hours: firstMaintainer?.office_hours || 'Belum diatur maintainer',
           maintainers: p.maintainers.map((m) => ({
@@ -163,12 +168,13 @@ export default function ProjectDetailPage({
         setFollowing(Boolean(p.is_following));
         setFollowerCount(p.follower_count ?? 0);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
         setLiveProject(null);
         setIsLive(false);
         setFollowing(false);
         setFollowerCount(null);
+        setLoadError(axios.isAxiosError(err) && err.response?.status === 404 ? 'not-found' : 'network');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -177,7 +183,7 @@ export default function ProjectDetailPage({
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, reloadKey]);
 
   // Muat progres checklist user dari backend bila sudah login & proyek live.
   useEffect(() => {
@@ -196,7 +202,7 @@ export default function ProjectDetailPage({
     };
   }, [isLive, user, slug]);
 
-  const project = liveProject ?? fallbackProject;
+  const project = liveProject;
 
   const visibleIssues = useMemo(() => {
     if (!project) return [];
@@ -209,7 +215,7 @@ export default function ProjectDetailPage({
     });
   }, [project, issueFilter, claimedIssueIds]);
 
-  if (loading && !fallbackProject) {
+  if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-5 py-16 text-center text-sm text-slate-500">
         Memuat detail proyek...
@@ -218,17 +224,37 @@ export default function ProjectDetailPage({
   }
 
   if (!project) {
+    const notFound = loadError === 'not-found';
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">404 · Proyek tidak ditemukan</p>
-        <h1 className="mt-3 text-2xl font-extrabold text-ink">Proyek &ldquo;{slug}&rdquo; belum tersedia.</h1>
-        <p className="mt-2 text-sm text-slate-600">Coba pilih proyek yang tersedia dari katalog utama.</p>
-        <Link
-          to="/projects"
-          className="mt-6 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
-        >
-          Kembali ke Katalog Proyek
-        </Link>
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">
+          {notFound ? '404 · Proyek tidak ditemukan' : 'Koneksi ke API gagal'}
+        </p>
+        <h1 className="mt-3 text-2xl font-extrabold text-ink">
+          {notFound ? `Proyek "${slug}" belum tersedia.` : 'Detail proyek belum bisa dimuat.'}
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          {notFound
+            ? 'Coba pilih proyek yang tersedia dari katalog utama.'
+            : 'Periksa koneksi internetmu, lalu coba muat ulang.'}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {!notFound && (
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
+            >
+              Coba lagi
+            </button>
+          )}
+          <Link
+            to="/projects"
+            className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-slate-400"
+          >
+            Kembali ke Katalog Proyek
+          </Link>
+        </div>
       </div>
     );
   }
@@ -237,7 +263,7 @@ export default function ProjectDetailPage({
 
   const toggleFollow = async () => {
     if (!user && isLive) {
-      setFeedback({ kind: 'warn', text: 'Masuk dengan GitHub dulu untuk mengikuti proyek.' });
+      navigate('/login');
       return;
     }
     const next = !following;
@@ -278,7 +304,8 @@ export default function ProjectDetailPage({
 
   const handleClaim = async (issueId: number, issueNumber: number) => {
     if (isLive && !user) {
-      setFeedback({ kind: 'warn', text: 'Masuk dengan GitHub dan selesaikan onboarding dulu untuk mengambil issue.' });
+      setFeedback({ kind: 'warn', text: 'Mengarahkan ke halaman masuk...' });
+      navigate('/login?reason=claim');
       return;
     }
     setBusyIssueId(issueId);
@@ -407,7 +434,7 @@ export default function ProjectDetailPage({
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
           <div>
             {activeTab === 'forum' ? (
-              <ProjectForumTab slug={project.slug} projectName={project.name} isLive={isLive} user={user} />
+              <ProjectForumTab slug={project.slug} isLive={isLive} user={user} />
             ) : (
               <section aria-labelledby="issues-heading">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -491,14 +518,19 @@ export default function ProjectDetailPage({
                           {iss.summary && <p className="mt-1 text-sm leading-relaxed text-slate-600">{iss.summary}</p>}
 
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                            <a
-                              href={iss.github_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-ink"
-                            >
-                              <GitHubIcon size={14} /> Lihat di GitHub
-                            </a>
+                            <div className="flex items-center gap-4">
+                              <Link to={`/issues/${iss.id}`} className="font-semibold text-brand-700 hover:underline">
+                                Detail issue
+                              </Link>
+                              <a
+                                href={iss.github_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-ink"
+                              >
+                                <GitHubIcon size={14} /> Lihat di GitHub
+                              </a>
+                            </div>
 
                             {claimedByMe ? (
                               <div className="flex items-center gap-3">
@@ -539,7 +571,7 @@ export default function ProjectDetailPage({
           </div>
 
           <aside className="space-y-5">
-            {/* key: isLive baru diketahui setelah fetch; panel dibuat ulang supaya pesan contoh tidak ikut ke project live. */}
+            {/* key: panel dibuat ulang saat proyek berganti agar pesan lama tidak terbawa. */}
             <AskMaintainerPanel
               key={`${project.slug}-${isLive}`}
               project={project}

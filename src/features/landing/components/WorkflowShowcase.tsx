@@ -21,7 +21,7 @@ function StepPreview({ stage }: { stage: number }) {
               <p className="mt-1 font-mono text-xs text-slate-500">
                 <span className="font-semibold text-emerald-700">good first issue</span> · area:web
               </p>
-              <p className="mt-3 text-sm text-slate-600">Diklaim oleh <b className="text-ink">@alya</b> · berlaku sampai 7 hari</p>
+              <p className="mt-3 text-sm text-slate-600">Diklaim oleh <b className="text-ink">@kamu</b> · berlaku sampai 7 hari</p>
             </div>
           </div>
         </div>
@@ -30,7 +30,7 @@ function StepPreview({ stage }: { stage: number }) {
       return (
         <pre className="overflow-x-auto rounded-xl bg-ink p-4 font-mono text-[13px] leading-relaxed text-slate-200">
           <code>
-            <span className="text-slate-500">$</span> gh repo fork contribo-id/kantin-kampus --clone{'\n'}
+            <span className="text-slate-500">$</span> gh repo fork contribo-id/nama-proyek --clone{'\n'}
             <span className="text-slate-500">$</span> git switch -c fix/dark-mode{'\n'}
             <span className="text-emerald-400">Switched to a new branch 'fix/dark-mode'</span>
             <span className="blink ml-0.5 inline-block h-4 w-2 translate-y-0.5 bg-slate-300" />
@@ -44,7 +44,7 @@ function StepPreview({ stage }: { stage: number }) {
             <PullRequestIcon size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             <div className="min-w-0">
               <p className="font-semibold text-ink">Tambah dark mode di halaman menu <span className="font-normal text-slate-400">#42</span></p>
-              <p className="mt-1 text-sm text-slate-600"><b className="text-ink">alya</b> ingin merge 2 commit dari <code className="rounded bg-brand-50 px-1 text-brand-700">fix/dark-mode</code></p>
+              <p className="mt-1 text-sm text-slate-600"><b className="text-ink">kamu</b> ingin merge 2 commit dari <code className="rounded bg-brand-50 px-1 text-brand-700">fix/dark-mode</code></p>
               <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600">Closes #38</p>
               <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><CheckIcon size={15} strokeWidth={2.5} /> Semua pengecekan lolos</p>
             </div>
@@ -60,8 +60,8 @@ function StepPreview({ stage }: { stage: number }) {
             <p className="bg-emerald-50 px-4 py-1 text-emerald-700">+  color: var(--fg);</p>
           </div>
           <div className="space-y-3 border-t border-line p-4 text-sm">
-            <p><b className="text-ink">rafi</b> <span className="ml-1 font-mono text-xs text-brand-700">· Maintainer</span><br /><span className="text-slate-600">Sudah benar. Background-nya juga pakai variabel ya, biar konsisten.</span></p>
-            <p><b className="text-ink">alya</b><br /><span className="text-slate-600">Siap, sudah aku push di commit terakhir.</span></p>
+            <p><b className="text-ink">maintainer</b> <span className="ml-1 font-mono text-xs text-brand-700">· Maintainer</span><br /><span className="text-slate-600">Sudah benar. Background-nya juga pakai variabel ya, biar konsisten.</span></p>
+            <p><b className="text-ink">kamu</b><br /><span className="text-slate-600">Siap, sudah aku push di commit terakhir.</span></p>
           </div>
         </div>
       );
@@ -74,7 +74,7 @@ function StepPreview({ stage }: { stage: number }) {
             <span className="font-mono text-xs text-emerald-700">contribo:valid</span>
           </p>
           <p className="mt-3 text-sm text-slate-600">Masuk ke profil portofolio publik:</p>
-          <p className="mt-1 font-mono text-sm font-semibold text-ink">contribo.id/u/alya</p>
+          <p className="mt-1 font-mono text-sm font-semibold text-ink">contribo.id/u/kamu</p>
         </div>
       );
   }
@@ -149,7 +149,7 @@ export default function WorkflowShowcase() {
       <Reveal delay={0.1}>
         <div ref={ref} className="rounded-2xl border border-line bg-white">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <p className="font-mono text-xs text-slate-500">contribo-id / kantin-kampus</p>
+            <p className="font-mono text-xs text-slate-500">contribo-id / nama-proyek</p>
             <p className="font-mono text-xs font-semibold text-brand-600">langkah {stage + 1}/{WORKFLOW_STEPS.length}</p>
           </div>
           <div className="px-5 pt-4">

@@ -8,6 +8,8 @@ import {
 } from '../projects/types';
 import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
+import AdminLearningTab from './AdminLearningTab';
+import AdminUsersTab from './AdminUsersTab';
 
 interface ApiAdminProject {
   id: number;
@@ -18,7 +20,7 @@ interface ApiAdminProject {
   category: ProjectCategory;
   difficulty: DifficultyLevel;
   is_active: boolean;
-  tags?: { name: string }[];
+  maintainers?: { login?: string; github_login?: string; name?: string }[];
 }
 
 interface ApiProposal {
@@ -41,6 +43,19 @@ interface ApiReport {
   status: 'open' | 'resolved';
   resolution: string | null;
   created_at: string;
+  reporter?: { github_login?: string } | null;
+  note?: string | null;
+}
+
+interface Paginated<T> {
+  data: T[];
+  meta?: { last_page?: number; total?: number; current_page?: number };
+  last_page?: number;
+}
+
+interface Notice {
+  kind: 'ok' | 'err';
+  text: string;
 }
 
 interface Props {
@@ -48,22 +63,71 @@ interface Props {
   onProjectsChanged: () => void;
 }
 
-type AdminTab = 'proposals' | 'projects' | 'reports';
+type AdminTab = 'proposals' | 'projects' | 'reports' | 'users' | 'learning';
+type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'all';
+type ReportStatus = 'open' | 'resolved' | 'all';
+
+const PAGE_SIZE_HINT = 20;
+
+/** Kontrol halaman sederhana untuk daftar admin (server memakai paginator Laravel). */
+function Pagination({ page, lastPage, onChange }: { page: number; lastPage: number; onChange: (page: number) => void }) {
+  if (lastPage <= 1) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-line bg-paper/60 px-5 py-3 text-xs">
+      <span className="font-mono text-slate-500">Halaman {page} dari {lastPage}</span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onChange(page - 1)}
+          className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold text-ink disabled:opacity-40"
+        >
+          Sebelumnya
+        </button>
+        <button
+          type="button"
+          disabled={page >= lastPage}
+          onClick={() => onChange(page + 1)}
+          className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold text-ink disabled:opacity-40"
+        >
+          Berikutnya
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function readLastPage(payload: Paginated<unknown>, rowCount: number): number {
+  const explicit = payload.meta?.last_page ?? payload.last_page;
+  if (typeof explicit === 'number' && explicit > 0) return explicit;
+  return rowCount >= PAGE_SIZE_HINT ? 2 : 1;
+}
 
 /**
- * Panel Admin (`/admin`) tersambung langsung ke endpoint `/api/v1/admin/*`:
- * - Pengajuan proyek (`admin/project-proposals`)
- * - Pendaftaran repo proyek, aktivasi, & penetapan maintainer (`admin/projects`)
- * - Moderasi laporan (`admin/reports`)
+ * Panel Admin (`/admin`) tersambung ke endpoint `/api/v1/admin/*`:
+ * pengajuan proyek, pendaftaran/aktivasi proyek, maintainer, laporan moderasi,
+ * pengguna, serta modul belajar. Setiap sumber data dimuat terpisah supaya
+ * kegagalan satu endpoint tidak mengosongkan seluruh panel.
  */
 export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
   const [tab, setTab] = useState<AdminTab>('proposals');
   const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const [proposals, setProposals] = useState<ApiProposal[]>([]);
   const [projects, setProjects] = useState<ApiAdminProject[]>([]);
   const [reports, setReports] = useState<ApiReport[]>([]);
+  const [proposalLastPage, setProposalLastPage] = useState(1);
+  const [projectLastPage, setProjectLastPage] = useState(1);
+  const [reportLastPage, setReportLastPage] = useState(1);
+
+  const [proposalStatus, setProposalStatus] = useState<ProposalStatus>('pending');
+  const [reportStatus, setReportStatus] = useState<ReportStatus>('open');
+  const [proposalPage, setProposalPage] = useState(1);
+  const [projectPage, setProjectPage] = useState(1);
+  const [reportPage, setReportPage] = useState(1);
+
+  const [proposalNotes, setProposalNotes] = useState<Record<number, string>>({});
 
   // Form daftarkan repo baru (`POST /api/v1/admin/projects`)
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -76,31 +140,81 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
   const [techStackInput, setTechStackInput] = useState('');
   const [creating, setCreating] = useState(false);
 
-  // Input daftar maintainer per slug (dipisahkan koma, dikirim ke `PUT .../maintainers`)
+  // Input maintainer per slug (dipisahkan koma, dikirim ke `PUT .../maintainers`)
   const [maintainerInput, setMaintainerInput] = useState<Record<string, string>>({});
+
+  // Edit metadata proyek secara inline (`PATCH /api/v1/admin/projects/{slug}`)
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editCategory, setEditCategory] = useState<ProjectCategory>('web');
 
   const loadAll = useCallback(async () => {
     if (!user || user.role !== 'admin') return;
     setLoading(true);
-    try {
-      const [propRes, projRes, repRes] = await Promise.all([
-        api.get<{ data: ApiProposal[] }>('/api/v1/admin/project-proposals?status=pending'),
-        api.get<{ data: ApiAdminProject[] }>('/api/v1/admin/projects'),
-        api.get<{ data: ApiReport[] }>('/api/v1/admin/reports?status=open'),
-      ]);
-      setProposals(propRes.data.data ?? []);
-      setProjects(projRes.data.data ?? []);
-      setReports(repRes.data.data ?? []);
-    } catch (err) {
-      setNotice({ kind: 'err', text: extractApiError(err, 'Gagal memuat data Panel Admin.') });
-    } finally {
-      setLoading(false);
+    setNotice(null);
+
+    const proposalQuery = new URLSearchParams({ page: String(proposalPage) });
+    if (proposalStatus !== 'all') proposalQuery.set('status', proposalStatus);
+    const reportQuery = new URLSearchParams({ page: String(reportPage) });
+    if (reportStatus !== 'all') reportQuery.set('status', reportStatus);
+
+    const results = await Promise.allSettled([
+      api.get<Paginated<ApiProposal>>(`/api/v1/admin/project-proposals?${proposalQuery.toString()}`),
+      api.get<Paginated<ApiAdminProject>>(`/api/v1/admin/projects?page=${projectPage}`),
+      api.get<Paginated<ApiReport>>(`/api/v1/admin/reports?${reportQuery.toString()}`),
+    ]);
+
+    const failed: string[] = [];
+    const [propRes, projRes, repRes] = results;
+
+    if (propRes.status === 'fulfilled') {
+      setProposals(propRes.value.data.data ?? []);
+      setProposalLastPage(readLastPage(propRes.value.data, propRes.value.data.data?.length ?? 0));
+    } else {
+      setProposals([]);
+      failed.push('pengajuan');
     }
-  }, [user]);
+
+    if (projRes.status === 'fulfilled') {
+      setProjects(projRes.value.data.data ?? []);
+      setProjectLastPage(readLastPage(projRes.value.data, projRes.value.data.data?.length ?? 0));
+    } else {
+      setProjects([]);
+      failed.push('proyek');
+    }
+
+    if (repRes.status === 'fulfilled') {
+      setReports(repRes.value.data.data ?? []);
+      setReportLastPage(readLastPage(repRes.value.data, repRes.value.data.data?.length ?? 0));
+    } else {
+      setReports([]);
+      failed.push('laporan');
+    }
+
+    if (failed.length > 0) {
+      const reason =
+        propRes.status === 'rejected'
+          ? propRes.reason
+          : projRes.status === 'rejected'
+            ? projRes.reason
+            : repRes.status === 'rejected'
+              ? repRes.reason
+              : null;
+      setNotice({
+        kind: 'err',
+        text: `Gagal memuat ${failed.join(', ')}. ${extractApiError(reason, 'Coba muat ulang.')}`,
+      });
+    }
+    setLoading(false);
+  }, [user, proposalStatus, reportStatus, proposalPage, projectPage, reportPage]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  const resetPage = (setter: (page: number) => void) => {
+    setter(1);
+  };
 
   if (!user) {
     return (
@@ -122,9 +236,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
       <div className="mx-auto max-w-lg px-5 py-20 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-rose-700">403 · Tidak berhak</p>
         <h1 className="mt-2.5 text-2xl font-extrabold text-ink">Halaman ini khusus untuk Admin Contribo.</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Akun @{user.login} tidak memiliki izin akses panel admin.
-        </p>
+        <p className="mt-2 text-sm text-slate-600">Akun @{user.login} tidak memiliki izin akses panel admin.</p>
         <Link
           to="/dashboard"
           className="mt-6 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
@@ -139,8 +251,13 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
     setNotice(null);
     try {
       await ensureCsrfCookie();
-      await api.patch(`/api/v1/admin/project-proposals/${id}`, { status });
-      setProposals((prev) => prev.filter((p) => p.id !== id));
+      const note = (proposalNotes[id] ?? '').trim();
+      await api.patch(`/api/v1/admin/project-proposals/${id}`, { status, ...(note ? { note } : {}) });
+      setProposalNotes((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
       setNotice({
         kind: 'ok',
         text:
@@ -148,6 +265,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
             ? 'Pengajuan disetujui. Lanjut daftarkan repo GitHub-nya di tab Proyek & Maintainer.'
             : 'Pengajuan proyek ditolak.',
       });
+      await loadAll();
     } catch (err) {
       setNotice({ kind: 'err', text: extractApiError(err, 'Gagal memproses pengajuan.') });
     }
@@ -207,6 +325,31 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
     }
   };
 
+  const beginEditProject = (p: ApiAdminProject) => {
+    setEditingSlug(p.slug);
+    setEditTitle(p.title);
+    setEditCategory(p.category);
+  };
+
+  const saveProjectMeta = async (p: ApiAdminProject) => {
+    setNotice(null);
+    try {
+      await ensureCsrfCookie();
+      await api.patch(`/api/v1/admin/projects/${encodeURIComponent(p.slug)}`, {
+        title: editTitle.trim(),
+        category: editCategory,
+      });
+      setProjects((prev) =>
+        prev.map((row) => (row.slug === p.slug ? { ...row, title: editTitle.trim(), category: editCategory } : row)),
+      );
+      setEditingSlug(null);
+      onProjectsChanged();
+      setNotice({ kind: 'ok', text: `Metadata proyek "${p.slug}" diperbarui.` });
+    } catch (err) {
+      setNotice({ kind: 'err', text: extractApiError(err, 'Gagal mengubah metadata proyek.') });
+    }
+  };
+
   const handleSetMaintainers = async (e: FormEvent, slug: string) => {
     e.preventDefault();
     const raw = maintainerInput[slug] ?? '';
@@ -225,6 +368,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
           ? `Maintainer proyek "${slug}" ditetapkan: ${logins.map((l) => `@${l}`).join(', ')}.`
           : `Daftar maintainer proyek "${slug}" dikosongkan.`,
       });
+      await loadAll();
     } catch (err) {
       setNotice({
         kind: 'err',
@@ -238,8 +382,8 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
     try {
       await ensureCsrfCookie();
       await api.patch(`/api/v1/admin/reports/${id}`, { action });
-      setReports((prev) => prev.filter((r) => r.id !== id));
       setNotice({ kind: 'ok', text: `Laporan #${id} diselesaikan dengan aksi: ${action}.` });
+      await loadAll();
     } catch (err) {
       setNotice({ kind: 'err', text: extractApiError(err, 'Gagal memproses laporan moderasi.') });
     }
@@ -251,6 +395,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
   const selectableLevels = DIFFICULTY_OPTIONS.filter(
     (d): d is { id: DifficultyLevel; label: string } => d.id !== 'all',
   );
+  const activeProjects = projects.filter((p) => p.is_active).length;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-14">
@@ -275,11 +420,28 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
           </button>
         </div>
 
+        <dl className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-line bg-white px-4 py-3">
+            <dt className="font-mono text-[11px] uppercase tracking-wide text-slate-500">Pengajuan ({proposalStatus === 'all' ? 'semua' : proposalStatus})</dt>
+            <dd className="mt-0.5 text-2xl font-extrabold text-ink">{proposals.length}</dd>
+          </div>
+          <div className="rounded-xl border border-line bg-white px-4 py-3">
+            <dt className="font-mono text-[11px] uppercase tracking-wide text-slate-500">Proyek aktif</dt>
+            <dd className="mt-0.5 text-2xl font-extrabold text-ink">{activeProjects} <span className="text-sm font-semibold text-slate-500">/ {projects.length}</span></dd>
+          </div>
+          <div className="rounded-xl border border-line bg-white px-4 py-3">
+            <dt className="font-mono text-[11px] uppercase tracking-wide text-slate-500">Laporan ({reportStatus})</dt>
+            <dd className="mt-0.5 text-2xl font-extrabold text-ink">{reports.length}</dd>
+          </div>
+        </dl>
+
         <div className="mt-6 flex flex-wrap gap-6 text-sm font-semibold" role="tablist" aria-label="Bagian panel admin">
           {([
             ['proposals', `Pengajuan proyek (${proposals.length})`],
             ['projects', `Proyek & Maintainer (${projects.length})`],
             ['reports', `Laporan moderasi (${reports.length})`],
+            ['users', 'Pengguna'],
+            ['learning', 'Modul belajar'],
           ] as const).map(([id, label]) => {
             const on = tab === id;
             return (
@@ -315,47 +477,92 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
       {/* Tab 1: Pengajuan Proyek */}
       {tab === 'proposals' && (
         <section className="mt-6">
-          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-            {proposals.length === 0 ? (
-              <p className="p-8 text-center text-sm text-slate-500">Tidak ada pengajuan proyek yang menunggu persetujuan.</p>
-            ) : (
-              proposals.map((prop) => {
-                const catLabel = PROJECT_CATEGORIES.find((c) => c.id === prop.category)?.label ?? prop.category;
-                return (
-                  <article key={prop.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="max-w-2xl">
-                      <p className="text-xs text-slate-500">
-                        <span className="font-semibold text-ink">{catLabel}</span>
-                        {prop.user?.github_login && (
-                          <>
-                            {' '}· diajukan oleh <span className="font-mono text-ink">@{prop.user.github_login}</span>
-                          </>
-                        )}
-                      </p>
-                      <h2 className="mt-1.5 text-base font-bold text-ink">{prop.name}</h2>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-600">{prop.description}</p>
-                    </div>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <label htmlFor="proposal-status" className="text-xs font-semibold text-slate-600">Status</label>
+            <select
+              id="proposal-status"
+              value={proposalStatus}
+              onChange={(e) => {
+                setProposalStatus(e.target.value as ProposalStatus);
+                resetPage(setProposalPage);
+              }}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink focus:border-brand-500 focus:outline-none"
+            >
+              <option value="pending">Menunggu</option>
+              <option value="approved">Disetujui</option>
+              <option value="rejected">Ditolak</option>
+              <option value="all">Semua</option>
+            </select>
+          </div>
 
-                    <div className="flex shrink-0 items-center gap-2 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => handleDecideProposal(prop.id, 'approved')}
-                        className="rounded-lg bg-ink px-3.5 py-2 font-semibold text-white transition hover:bg-brand-600"
-                      >
-                        Setujui
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDecideProposal(prop.id, 'rejected')}
-                        className="rounded-lg border border-line bg-white px-3.5 py-2 font-semibold text-slate-700 transition hover:border-rose-300 hover:text-rose-700"
-                      >
-                        Tolak
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
-            )}
+          <div className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="divide-y divide-line">
+              {proposals.length === 0 ? (
+                <p className="p-8 text-center text-sm text-slate-500">
+                  {loading ? 'Memuat pengajuan...' : 'Tidak ada pengajuan proyek pada filter ini.'}
+                </p>
+              ) : (
+                proposals.map((prop) => {
+                  const catLabel = PROJECT_CATEGORIES.find((c) => c.id === prop.category)?.label ?? prop.category;
+                  return (
+                    <article key={prop.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="max-w-2xl">
+                        <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                          <span className="font-semibold text-ink">{catLabel}</span>
+                          <span>·</span>
+                          <span className="font-mono uppercase">{prop.status}</span>
+                          {prop.user?.github_login && (
+                            <>
+                              <span>·</span>
+                              <span>diajukan <span className="font-mono text-ink">@{prop.user.github_login}</span></span>
+                            </>
+                          )}
+                        </p>
+                        <h2 className="mt-1.5 text-base font-bold text-ink">{prop.name}</h2>
+                        <p className="mt-1 text-sm leading-relaxed text-slate-600">{prop.description}</p>
+                        {prop.note && (
+                          <p className="mt-2 rounded-lg bg-paper px-3 py-2 text-xs text-slate-600">
+                            <span className="font-semibold text-ink">Catatan admin:</span> {prop.note}
+                          </p>
+                        )}
+                      </div>
+
+                      {prop.status === 'pending' && (
+                        <div className="w-full shrink-0 space-y-2 sm:w-56">
+                          <label htmlFor={`proposal-note-${prop.id}`} className="sr-only">Catatan untuk pengaju</label>
+                          <textarea
+                            id={`proposal-note-${prop.id}`}
+                            rows={2}
+                            value={proposalNotes[prop.id] ?? ''}
+                            onChange={(e) => setProposalNotes((prev) => ({ ...prev, [prop.id]: e.target.value }))}
+                            placeholder="Catatan (opsional)..."
+                            maxLength={500}
+                            className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs text-ink focus:border-brand-500 focus:bg-white focus:outline-none"
+                          />
+                          <div className="flex gap-2 text-xs">
+                            <button
+                              type="button"
+                              onClick={() => handleDecideProposal(prop.id, 'approved')}
+                              className="flex-1 rounded-lg bg-ink px-3.5 py-2 font-semibold text-white transition hover:bg-brand-600"
+                            >
+                              Setujui
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDecideProposal(prop.id, 'rejected')}
+                              className="flex-1 rounded-lg border border-line bg-white px-3.5 py-2 font-semibold text-slate-700 transition hover:border-rose-300 hover:text-rose-700"
+                            >
+                              Tolak
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
+            <Pagination page={proposalPage} lastPage={proposalLastPage} onChange={setProposalPage} />
           </div>
         </section>
       )}
@@ -379,9 +586,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
           {showCreateForm && (
             <form onSubmit={handleCreateProject} className="enter grid gap-4 rounded-2xl border border-line bg-white p-6 sm:grid-cols-2">
               <div>
-                <label htmlFor="adm-fullname" className="block text-xs font-semibold text-ink">
-                  Repo GitHub (full_name)
-                </label>
+                <label htmlFor="adm-fullname" className="block text-xs font-semibold text-ink">Repo GitHub (full_name)</label>
                 <input
                   id="adm-fullname"
                   type="text"
@@ -394,9 +599,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
               </div>
 
               <div>
-                <label htmlFor="adm-title" className="block text-xs font-semibold text-ink">
-                  Nama tampilan proyek
-                </label>
+                <label htmlFor="adm-title" className="block text-xs font-semibold text-ink">Nama tampilan proyek</label>
                 <input
                   id="adm-title"
                   type="text"
@@ -409,15 +612,14 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="adm-summary" className="block text-xs font-semibold text-ink">
-                  Ringkasan singkat
-                </label>
+                <label htmlFor="adm-summary" className="block text-xs font-semibold text-ink">Ringkasan singkat</label>
                 <input
                   id="adm-summary"
                   type="text"
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   placeholder="Satu kalimat jelas tentang apa yang dikerjakan di proyek ini..."
+                  maxLength={300}
                   className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-brand-500 focus:bg-white focus:outline-none"
                   required
                 />
@@ -452,9 +654,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
               </div>
 
               <div>
-                <label htmlFor="adm-stack" className="block text-xs font-semibold text-ink">
-                  Tech stack (pisahkan koma)
-                </label>
+                <label htmlFor="adm-stack" className="block text-xs font-semibold text-ink">Tech stack (pisahkan koma)</label>
                 <input
                   id="adm-stack"
                   type="text"
@@ -466,9 +666,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
               </div>
 
               <div>
-                <label htmlFor="adm-hours" className="block text-xs font-semibold text-ink">
-                  Estimasi jam/issue
-                </label>
+                <label htmlFor="adm-hours" className="block text-xs font-semibold text-ink">Estimasi jam/issue</label>
                 <input
                   id="adm-hours"
                   type="number"
@@ -499,71 +697,134 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
             </form>
           )}
 
-          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-            {projects.length === 0 ? (
-              <p className="p-8 text-center text-sm text-slate-500">
-                Belum ada proyek terdaftar di database. Klik <strong>Daftarkan repo proyek</strong> di atas untuk menambahkan yang pertama.
-              </p>
-            ) : (
-              projects.map((p) => {
-                const catLabel = PROJECT_CATEGORIES.find((c) => c.id === p.category)?.label ?? p.category;
-                return (
-                  <div
-                    key={p.slug}
-                    className={`flex flex-col gap-4 p-5 transition-colors lg:flex-row lg:items-center lg:justify-between ${
-                      p.is_active ? '' : 'bg-paper/80'
-                    }`}
-                  >
-                    <div className={p.is_active ? '' : 'opacity-75'}>
-                      <p className="text-xs text-slate-500">
-                        <span className="font-semibold text-ink">{catLabel}</span> ·{' '}
-                        <span className="font-mono">{p.full_name}</span> ·{' '}
-                        <span className={p.is_active ? 'font-semibold text-emerald-700' : 'font-semibold text-rose-700'}>
-                          {p.is_active ? 'Aktif' : 'Nonaktif'}
-                        </span>
-                      </p>
-                      <Link to={`/projects/${p.slug}`} className="mt-1 inline-block text-sm font-bold text-ink hover:text-brand-600">
-                        {p.title}
-                      </Link>
-                      <p className="mt-0.5 text-xs text-slate-600">{p.summary}</p>
-                    </div>
+          <div className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="divide-y divide-line">
+              {projects.length === 0 ? (
+                <p className="p-8 text-center text-sm text-slate-500">
+                  {loading ? 'Memuat proyek...' : 'Belum ada proyek terdaftar di database. Klik Daftarkan repo proyek di atas untuk menambahkan yang pertama.'}
+                </p>
+              ) : (
+                projects.map((p) => {
+                  const catLabel = PROJECT_CATEGORIES.find((c) => c.id === p.category)?.label ?? p.category;
+                  const maintainers = (p.maintainers ?? [])
+                    .map((m) => m.login ?? m.github_login)
+                    .filter((login): login is string => Boolean(login));
+                  return (
+                    <div
+                      key={p.slug}
+                      className={`flex flex-col gap-4 p-5 transition-colors lg:flex-row lg:items-center lg:justify-between ${
+                        p.is_active ? '' : 'bg-paper/80'
+                      }`}
+                    >
+                      <div className={`min-w-0 flex-1 ${p.is_active ? '' : 'opacity-75'}`}>
+                        <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                          <span className="font-semibold text-ink">{catLabel}</span>
+                          <span>·</span>
+                          <span className="font-mono">{p.full_name}</span>
+                          <span>·</span>
+                          <span className={p.is_active ? 'font-semibold text-emerald-700' : 'font-semibold text-rose-700'}>
+                            {p.is_active ? 'Aktif' : 'Nonaktif'}
+                          </span>
+                        </p>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                      <form onSubmit={(e) => handleSetMaintainers(e, p.slug)} className="flex gap-1.5">
-                        <input
-                          type="text"
-                          value={maintainerInput[p.slug] ?? ''}
-                          onChange={(e) => setMaintainerInput((prev) => ({ ...prev, [p.slug]: e.target.value }))}
-                          placeholder="login1, login2"
-                          title="Masukkan username GitHub maintainer (pisahkan koma)"
-                          className="w-40 rounded-lg border border-line bg-paper px-2.5 py-1.5 font-mono text-xs text-ink focus:border-brand-500 focus:bg-white focus:outline-none"
-                        />
+                        {editingSlug === p.slug ? (
+                          <div className="mt-2 flex flex-wrap items-end gap-2">
+                            <label className="text-xs font-semibold text-ink">
+                              Judul
+                              <input
+                                value={editTitle}
+                                onChange={(e) => setEditTitle(e.target.value)}
+                                maxLength={120}
+                                className="mt-1 block w-56 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm text-ink focus:border-brand-500 focus:bg-white focus:outline-none"
+                              />
+                            </label>
+                            <label className="text-xs font-semibold text-ink">
+                              Bidang
+                              <select
+                                value={editCategory}
+                                onChange={(e) => setEditCategory(e.target.value as ProjectCategory)}
+                                className="mt-1 block rounded-lg border border-line bg-paper px-3 py-1.5 text-sm text-ink focus:border-brand-500 focus:bg-white focus:outline-none"
+                              >
+                                {selectableCategories.map((c) => (
+                                  <option key={c.id} value={c.id}>{c.label}</option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => saveProjectMeta(p)}
+                              className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-white"
+                            >
+                              Simpan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingSlug(null)}
+                              className="px-2 py-1.5 text-xs font-semibold text-slate-600 hover:text-ink"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <Link to={`/projects/${p.slug}`} className="mt-1 inline-block text-sm font-bold text-ink hover:text-brand-600">
+                            {p.title}
+                          </Link>
+                        )}
+
+                        <p className="mt-0.5 text-xs text-slate-600">{p.summary}</p>
+                        <p className="mt-1 font-mono text-[11px] text-slate-500">
+                          Maintainer: {maintainers.length > 0 ? maintainers.map((l) => `@${l}`).join(', ') : 'belum ditampilkan API'}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <form onSubmit={(e) => handleSetMaintainers(e, p.slug)} className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={maintainerInput[p.slug] ?? ''}
+                            onChange={(e) => setMaintainerInput((prev) => ({ ...prev, [p.slug]: e.target.value }))}
+                            placeholder="login1, login2"
+                            title="Masukkan username GitHub maintainer (pisahkan koma)"
+                            className="w-40 rounded-lg border border-line bg-paper px-2.5 py-1.5 font-mono text-xs text-ink focus:border-brand-500 focus:bg-white focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600"
+                          >
+                            Set Maintainer
+                          </button>
+                        </form>
+
+                        <span className="hidden h-5 w-px bg-line sm:inline-block" aria-hidden="true" />
+
+                        {editingSlug !== p.slug && (
+                          <button
+                            type="button"
+                            onClick={() => beginEditProject(p)}
+                            className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400"
+                          >
+                            Ubah
+                          </button>
+                        )}
+
                         <button
-                          type="submit"
-                          className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600"
+                          type="button"
+                          onClick={() => handleToggleProjectActive(p)}
+                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                            p.is_active
+                              ? 'border-rose-200 bg-rose-50/70 text-rose-700 hover:border-rose-300 hover:bg-rose-100'
+                              : 'border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100'
+                          }`}
                         >
-                          Set Maintainer
+                          {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                         </button>
-                      </form>
-
-                      <span className="hidden h-5 w-px bg-line sm:inline-block" aria-hidden="true" />
-
-                      <button
-                        type="button"
-                        onClick={() => handleToggleProjectActive(p)}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                          p.is_active
-                            ? 'border-rose-200 bg-rose-50/70 text-rose-700 hover:border-rose-300 hover:bg-rose-100'
-                            : 'border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100'
-                        }`}
-                      >
-                        {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
+            <Pagination page={projectPage} lastPage={projectLastPage} onChange={setProjectPage} />
           </div>
         </section>
       )}
@@ -571,53 +832,98 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
       {/* Tab 3: Laporan Moderasi */}
       {tab === 'reports' && (
         <section className="mt-6">
-          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-            {reports.length === 0 ? (
-              <p className="p-8 text-center text-sm text-slate-500">Tidak ada laporan moderasi yang terbuka.</p>
-            ) : (
-              reports.map((r) => (
-                <article key={r.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="max-w-2xl">
-                    <p className="text-xs text-slate-500">
-                      <span className="font-mono font-semibold text-ink">{r.target_type} #{r.target_id}</span>
-                    </p>
-                    <h2 className="mt-1 text-sm font-bold text-ink">{r.reason}</h2>
-                    {r.details && <p className="mt-1 text-sm leading-relaxed text-slate-600">{r.details}</p>}
-                  </div>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <label htmlFor="report-status" className="text-xs font-semibold text-slate-600">Status</label>
+            <select
+              id="report-status"
+              value={reportStatus}
+              onChange={(e) => {
+                setReportStatus(e.target.value as ReportStatus);
+                resetPage(setReportPage);
+              }}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink focus:border-brand-500 focus:outline-none"
+            >
+              <option value="open">Terbuka</option>
+              <option value="resolved">Selesai</option>
+              <option value="all">Semua</option>
+            </select>
+          </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => handleResolveReport(r.id, 'dismiss')}
-                      className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-slate-400"
-                    >
-                      Abaikan
-                    </button>
-                    {r.target_type !== 'user' && (
-                      <button
-                        type="button"
-                        onClick={() => handleResolveReport(r.id, 'hide')}
-                        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-semibold text-amber-900 hover:bg-amber-100"
-                      >
-                        Sembunyikan
-                      </button>
+          <div className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="divide-y divide-line">
+              {reports.length === 0 ? (
+                <p className="p-8 text-center text-sm text-slate-500">
+                  {loading ? 'Memuat laporan...' : 'Tidak ada laporan moderasi pada filter ini.'}
+                </p>
+              ) : (
+                reports.map((r) => (
+                  <article key={r.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="max-w-2xl">
+                      <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                        <span className="font-mono font-semibold text-ink">{r.target_type} #{r.target_id}</span>
+                        <span>·</span>
+                        <span className={r.status === 'open' ? 'font-semibold text-amber-700' : 'font-semibold text-emerald-700'}>
+                          {r.status === 'open' ? 'Terbuka' : 'Selesai'}
+                        </span>
+                        {r.reporter?.github_login && <span>· pelapor @{r.reporter.github_login}</span>}
+                        {r.created_at && (
+                          <span>· {new Date(r.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                        )}
+                      </p>
+                      <h2 className="mt-1 text-sm font-bold text-ink">{r.reason}</h2>
+                      {r.details && <p className="mt-1 text-sm leading-relaxed text-slate-600">{r.details}</p>}
+                      {r.resolution && (
+                        <p className="mt-2 rounded-lg bg-paper px-3 py-2 text-xs text-slate-600">
+                          <span className="font-semibold text-ink">Resolusi:</span> {r.resolution}
+                        </p>
+                      )}
+                      {r.status === 'resolved' && r.note && (
+                        <p className="mt-2 text-xs text-slate-600">
+                          <span className="font-semibold text-ink">Catatan:</span> {r.note}
+                        </p>
+                      )}
+                    </div>
+
+                    {r.status === 'open' && (
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => handleResolveReport(r.id, 'dismiss')}
+                          className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-slate-400"
+                        >
+                          Abaikan
+                        </button>
+                        {r.target_type !== 'user' && (
+                          <button
+                            type="button"
+                            onClick={() => handleResolveReport(r.id, 'hide')}
+                            className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-semibold text-amber-900 hover:bg-amber-100"
+                          >
+                            Sembunyikan
+                          </button>
+                        )}
+                        {r.target_type !== 'project' && (
+                          <button
+                            type="button"
+                            onClick={() => handleResolveReport(r.id, 'suspend')}
+                            className="rounded-lg bg-rose-700 px-3 py-1.5 font-semibold text-white hover:bg-rose-800"
+                          >
+                            Suspend
+                          </button>
+                        )}
+                      </div>
                     )}
-                    {r.target_type !== 'project' && (
-                      <button
-                        type="button"
-                        onClick={() => handleResolveReport(r.id, 'suspend')}
-                        className="rounded-lg bg-rose-700 px-3 py-1.5 font-semibold text-white hover:bg-rose-800"
-                      >
-                        Suspend
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))
-            )}
+                  </article>
+                ))
+              )}
+            </div>
+            <Pagination page={reportPage} lastPage={reportLastPage} onChange={setReportPage} />
           </div>
         </section>
       )}
+
+      {tab === 'users' && <AdminUsersTab onNotice={setNotice} />}
+      {tab === 'learning' && <AdminLearningTab onNotice={setNotice} />}
     </div>
   );
 }

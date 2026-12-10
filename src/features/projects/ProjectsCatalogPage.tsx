@@ -24,8 +24,13 @@ interface Props {
  * selaras dengan parameter `GET /api/v1/projects` di docs/05-API-CONTRACT.md.
  */
 export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }: Props) {
+  /** Filter kategori awal dibaca dari query string agar tautan footer `/projects?category=web` bekerja. */
+  const initialCategory = (() => {
+    const value = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('category');
+    return PROJECT_CATEGORIES.some((c) => c.id === value) ? (value as 'all' | ProjectCategory) : 'all';
+  })();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<'all' | ProjectCategory>('all');
+  const [category, setCategory] = useState<'all' | ProjectCategory>(initialCategory);
   const [difficulty, setDifficulty] = useState<'all' | DifficultyLevel>('all');
   const [onlyGoodFirst, setOnlyGoodFirst] = useState(false);
 
@@ -36,10 +41,11 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
     return activeProjects.filter((p) => {
       if (category !== 'all' && p.category !== category) return false;
       if (difficulty !== 'all' && p.difficulty !== difficulty) return false;
-      if (onlyGoodFirst && !p.issues.some((i) => i.good_first_issue && i.claimed_by === null)) return false;
+      if (onlyGoodFirst && (p.good_first_issue_count ?? 0) === 0) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
+        p.full_name.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
         p.tech_stack.some((t) => t.toLowerCase().includes(q))
       );
@@ -153,7 +159,7 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
             );
           })}
           <span className="ml-auto font-mono text-xs text-slate-500">
-            {filtered.length} proyek · data contoh UI
+            {filtered.length} proyek · data langsung dari API
           </span>
         </div>
       </div>
@@ -161,22 +167,30 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
       {/* Daftar kartu proyek */}
       {filtered.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-line bg-white px-6 py-14 text-center">
-          <p className="text-base font-bold text-ink">Tidak ada proyek yang cocok dengan filter ini.</p>
-          <p className="mt-1.5 text-sm text-slate-600">Coba hapus kata kunci pencarian atau pilih bidang lain.</p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600"
-          >
-            Reset semua filter
-          </button>
+          <p className="text-base font-bold text-ink">
+            {activeProjects.length === 0 ? 'Belum ada project yang terdaftar.' : 'Tidak ada proyek yang cocok dengan filter ini.'}
+          </p>
+          <p className="mt-1.5 text-sm text-slate-600">
+            {activeProjects.length === 0
+              ? 'Project akan muncul di sini setelah admin mendaftarkannya lewat panel admin.'
+              : 'Coba hapus kata kunci pencarian atau pilih bidang lain.'}
+          </p>
+          {activeProjects.length > 0 && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600"
+            >
+              Reset semua filter
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((p, i) => {
             const catLabel = PROJECT_CATEGORIES.find((c) => c.id === p.category)?.label;
-            const availableIssues = p.issues.filter((iss) => iss.claimed_by === null && !claimedIssueIds.includes(iss.id));
-            const goodFirstCount = availableIssues.filter((iss) => iss.good_first_issue).length;
+            const issueCount = p.open_issue_count ?? p.issues.length;
+            const goodFirstCount = p.good_first_issue_count ?? p.issues.filter((iss) => iss.good_first_issue).length;
 
             return (
               <article
@@ -207,7 +221,7 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
                 <div className="mt-4 space-y-1.5 border-t border-line pt-3.5 text-xs">
                   <p className="flex items-center gap-1.5 text-slate-600">
                     <IssueIcon size={14} className="text-brand-600" />
-                    <span className="font-semibold text-ink">{availableIssues.length} issue terbuka</span>
+                    <span className="font-semibold text-ink">{issueCount} issue terbuka</span>
                     {goodFirstCount > 0 && <span className="text-emerald-700">({goodFirstCount} good first)</span>}
                     <span className="ml-auto font-mono text-[11px] text-slate-500">~{p.estimated_effort_hours} jam</span>
                   </p>

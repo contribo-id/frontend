@@ -32,7 +32,6 @@ interface ApiReplyNode {
 
 interface Props {
   slug: string;
-  projectName: string;
   isLive: boolean;
   user: AuthUser | null;
 }
@@ -66,7 +65,7 @@ function flattenReplies(nodes: ApiReplyNode[]): ReplyItem[] {
  * Tersambung ke `GET/POST /api/v1/projects/{slug}/threads`, `GET /api/v1/threads/{id}`,
  * dan `POST /api/v1/threads/{id}/replies` untuk proyek live.
  */
-export default function ProjectForumTab({ slug, projectName, isLive, user }: Props) {
+export default function ProjectForumTab({ slug, isLive, user }: Props) {
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeBody, setActiveBody] = useState<string>('');
@@ -88,26 +87,10 @@ export default function ProjectForumTab({ slug, projectName, isLive, user }: Pro
 
   const loadThreads = useCallback(async () => {
     if (!isLive) {
-      setThreads([
-        {
-          id: 1,
-          title: `Tanya struktur folder sebelum ambil issue di ${projectName}`,
-          author: 'alya-dev',
-          created_label: 'Contoh',
-          reply_count: 2,
-        },
-      ]);
-      setSelectedId(1);
-      setActiveBody('Halo, untuk perubahan warna komponen sebaiknya ditaruh di CSS variable atau langsung di file komponennya?');
-      setReplies([
-        {
-          id: 12,
-          author: 'rafi-web',
-          role: 'Maintainer',
-          body: 'Pakai CSS variable di file tema utama ya, supaya komponen lain otomatis ikut konsisten.',
-          time: 'Contoh',
-        },
-      ]);
+      setThreads([]);
+      setSelectedId(null);
+      setActiveBody('');
+      setReplies([]);
       return;
     }
 
@@ -132,7 +115,7 @@ export default function ProjectForumTab({ slug, projectName, isLive, user }: Pro
     } finally {
       setLoading(false);
     }
-  }, [isLive, slug, projectName]);
+  }, [isLive, slug]);
 
   useEffect(() => {
     loadThreads();
@@ -165,14 +148,7 @@ export default function ProjectForumTab({ slug, projectName, isLive, user }: Pro
     setError(null);
 
     if (!isLive) {
-      const id = Date.now();
-      setThreads((prev) => [{ id, title, author: user.login, created_label: 'Baru saja', reply_count: 0 }, ...prev]);
-      setSelectedId(id);
-      setActiveBody(body);
-      setReplies([]);
-      setNewTitle('');
-      setNewBody('');
-      setShowNewForm(false);
+      setError('Proyek ini belum tersinkron ke backend, jadi thread belum bisa dibuat.');
       return;
     }
 
@@ -202,8 +178,7 @@ export default function ProjectForumTab({ slug, projectName, isLive, user }: Pro
     setError(null);
 
     if (!isLive) {
-      setReplies((prev) => [...prev, { id: Date.now(), author: user.login, body, time: 'Baru saja' }]);
-      setReplyText('');
+      setError('Proyek ini belum tersinkron ke backend, jadi balasan belum bisa dikirim.');
       return;
     }
 
@@ -229,9 +204,7 @@ export default function ProjectForumTab({ slug, projectName, isLive, user }: Pro
     if (!reportTarget || !user) return;
     setError(null);
     if (!isLive) {
-      setReportNotice(`Laporan untuk ${reportTarget.label} dikirim (simulasi UI).`);
-      setReportTarget(null);
-      setReportDetails('');
+      setError('Proyek ini belum tersinkron ke backend, jadi laporan belum bisa dikirim.');
       return;
     }
     setSubmitting(true);
@@ -414,7 +387,12 @@ export default function ProjectForumTab({ slug, projectName, isLive, user }: Pro
             {activeThread && (
               <div className="p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-bold text-ink">{activeThread.title}</h3>
+                  <div>
+                    <h3 className="text-base font-bold text-ink">{activeThread.title}</h3>
+                    <Link to={`/threads/${activeThread.id}`} className="mt-1 inline-block text-[11px] font-semibold text-brand-700 hover:underline">
+                      Buka permalink diskusi
+                    </Link>
+                  </div>
                   {user && (
                     <button
                       type="button"
