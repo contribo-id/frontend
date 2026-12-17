@@ -22,7 +22,6 @@ export function CreateProjectCard() {
   const [summary, setSummary] = useState('');
   const [category, setCategory] = useState<ProjectCategory>('web');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('beginner');
-  const [effortHours, setEffortHours] = useState('3');
   const [techStack, setTechStack] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -41,7 +40,6 @@ export function CreateProjectCard() {
         summary: summary.trim(),
         category,
         difficulty,
-        estimated_effort_hours: effortHours ? Number(effortHours) : null,
         tech_stack: techStack.split(',').map((s) => s.trim()).filter(Boolean),
       });
       setFullName('contribo-id/');
@@ -93,7 +91,7 @@ export function CreateProjectCard() {
       {open && (
         <form onSubmit={submit} className="enter mt-4 grid gap-4 rounded-2xl border border-line bg-white p-6 sm:grid-cols-2">
           <div>
-            <label htmlFor="cp-fullname" className="block text-xs font-semibold text-ink">Repo GitHub (full_name)</label>
+            <label htmlFor="cp-fullname" className="block text-xs font-semibold text-ink">Repo GitHub</label>
             <input id="cp-fullname" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="contribo-id/nama-repo" className={`${INPUT} font-mono`} required />
           </div>
           <div>
@@ -119,10 +117,6 @@ export function CreateProjectCard() {
                 <option key={d} value={d}>{DIFFICULTY_LABEL[d]}</option>
               ))}
             </select>
-          </div>
-          <div>
-            <label htmlFor="cp-effort" className="block text-xs font-semibold text-ink">Estimasi jam kerja</label>
-            <input id="cp-effort" type="number" min={1} max={1000} value={effortHours} onChange={(e) => setEffortHours(e.target.value)} className={INPUT} />
           </div>
           <div>
             <label htmlFor="cp-stack" className="block text-xs font-semibold text-ink">Tech stack (pisahkan koma)</label>
