@@ -163,6 +163,8 @@ function mapApiToPortfolio(
  * Data diambil dari `GET /api/v1/users/{login}/portfolio`; tidak ada profil contoh.
  * Kegagalan jaringan dibedakan dari 404 agar pengguna tidak mengira profilnya dihapus.
  */
+import { dashboardPath } from '../../lib/routes';
+
 export default function PublicPortfolioPage({ username, isOwner = false, viewer = null }: Props) {
   const [profile, setProfile] = useState<(PublicPortfolio & { avatar_url?: string | null; user_id?: number }) | null>(null);
   const [loading, setLoading] = useState(true);
@@ -268,7 +270,7 @@ export default function PublicPortfolioPage({ username, isOwner = false, viewer 
           )}
           {!isNetworkError && isOwner && (
             <Link
-              to="/settings"
+              to={dashboardPath(viewer, 'settings')}
               className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
             >
               Aktifkan di Pengaturan Akun

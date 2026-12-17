@@ -30,7 +30,7 @@ export default function AdminLoginPage({ user, onRefreshMe }: Props) {
       }
 
       setPassword('');
-      navigate('/admin');
+      navigate('/dashboard/admin');
     } catch (requestError) {
       setError(extractApiError(requestError, 'Gagal masuk. Silakan coba lagi.'));
     } finally {
@@ -42,7 +42,7 @@ export default function AdminLoginPage({ user, onRefreshMe }: Props) {
     return (
       <div className="mx-auto max-w-lg px-5 py-20 text-center">
         <p className="text-sm text-slate-600">Anda sudah masuk sebagai admin.</p>
-        <Link to="/admin" className="mt-5 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white">
+        <Link to="/dashboard/admin" className="mt-5 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white">
           Buka Panel Admin
         </Link>
       </div>
@@ -54,7 +54,7 @@ export default function AdminLoginPage({ user, onRefreshMe }: Props) {
       <div className="mx-auto max-w-lg px-5 py-20 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-rose-700">403 · Tidak berhak</p>
         <h1 className="mt-2 text-2xl font-extrabold text-ink">Akun ini bukan admin.</h1>
-        <Link to="/dashboard" className="mt-5 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white">
+        <Link to="/dashboard/user" className="mt-5 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white">
           Kembali ke Dashboard
         </Link>
       </div>

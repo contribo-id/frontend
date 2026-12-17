@@ -9,7 +9,7 @@ import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 
 const NAV_EVENT = 'contribo:navigate';
 
 /** Pindah ke path internal baru tanpa memuat ulang halaman. */
-export function navigate(to: string) {
+export function navigate(to: string, options: { replace?: boolean } = {}) {
   if (typeof window === 'undefined') return;
   const current = window.location.pathname + window.location.hash;
   if (current === to) {
@@ -20,7 +20,8 @@ export function navigate(to: string) {
     return;
   }
 
-  window.history.pushState({}, '', to);
+  if (options.replace) window.history.replaceState({}, '', to);
+  else window.history.pushState({}, '', to);
   window.dispatchEvent(new Event(NAV_EVENT));
 
   if (to.includes('#')) {

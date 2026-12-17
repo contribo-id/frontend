@@ -120,7 +120,7 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
           Akun @{user.login} saat ini masuk sebagai kontributor.
         </p>
         <Link
-          to="/dashboard"
+          to="/dashboard/user"
           className="mt-6 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
         >
           Kembali ke Dashboard

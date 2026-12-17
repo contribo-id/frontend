@@ -3,6 +3,7 @@ import { Link } from '../../../lib/router';
 import { userHandle, type AuthUser } from '../../auth/types';
 import { COMMUNITY_URL } from '../data';
 import { useActiveSection } from '../hooks';
+import { dashboardPath } from '../../../lib/routes';
 import { ChatIcon, CloseIcon, GitHubIcon, MenuIcon } from './Icons';
 
 const LINKS = [
@@ -151,10 +152,10 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
           </a>
           {user ? (
             <>
-              <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-slate-100">
+              <Link to={dashboardPath(user)} className="rounded-lg px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-slate-100">
                 Dashboard
               </Link>
-              <Link to={user.role === 'admin' ? '/admin' : `/u/${user.login}`} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-slate-400">
+              <Link to={user.role === 'admin' ? '/dashboard/admin' : `/u/${user.login}`} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-slate-400">
                 {user.avatar_url ? (
                   <img
                     src={user.avatar_url}
@@ -225,10 +226,10 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
             </Link>
             {user ? (
               <>
-                <Link to="/dashboard" onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
+                <Link to={dashboardPath(user)} onClick={() => setOpen(false)} className="rounded-lg border border-line py-2.5 text-center text-sm font-semibold">
                   Dashboard
                 </Link>
-                <Link to={user.role === 'admin' ? '/admin' : `/u/${user.login}`} onClick={() => setOpen(false)} className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white">
+                <Link to={user.role === 'admin' ? '/dashboard/admin' : `/u/${user.login}`} onClick={() => setOpen(false)} className="rounded-lg bg-ink py-2.5 text-center text-sm font-semibold text-white">
                   {user.role === 'admin' ? 'Panel Admin' : 'Portofolio Saya'}
                 </Link>
               </>

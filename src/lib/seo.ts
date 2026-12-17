@@ -54,23 +54,23 @@ const STATIC_META: Record<string, PageMeta> = {
     title: 'Masuk — Contribo',
     description: 'Masuk dengan GitHub untuk mulai berkontribusi di Contribo.',
   },
-  '/dashboard': {
+  '/dashboard/user': {
     title: 'Dashboard — Contribo',
     description: 'Klaim issue, pull request, dan notifikasi kontribusimu di Contribo.',
   },
-  '/notifications': {
+  '/dashboard/user/notifications': {
     title: 'Notifikasi — Contribo',
     description: 'Semua pembaruan klaim, review, dan aktivitas kontribusimu.',
   },
-  '/maintainer': {
+  '/dashboard/user/maintainer': {
     title: 'Dashboard Maintainer — Contribo',
     description: 'Kelola issue, review pull request, dan verifikasi kontribusi project.',
   },
-  '/admin': {
+  '/dashboard/admin': {
     title: 'Panel Admin — Contribo',
     description: 'Moderasi usulan project, laporan, pengguna, dan modul belajar Contribo.',
   },
-  '/settings': {
+  '/dashboard/user/settings': {
     title: 'Pengaturan Akun — Contribo',
     description: 'Atur visibilitas profil publik, CV, dan data akun Contribo.',
   },

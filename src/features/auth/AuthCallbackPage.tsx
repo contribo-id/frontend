@@ -31,11 +31,11 @@ export default function AuthCallbackPage({ onRefreshMe }: Props) {
       if (!me.onboarded) {
         navigate('/onboarding');
       } else if (me.role === 'admin') {
-        navigate('/admin');
+        navigate('/dashboard/admin');
       } else if (me.maintained_project_ids.length > 0) {
-        navigate('/maintainer');
+        navigate('/dashboard/user/maintainer');
       } else {
-        navigate('/dashboard');
+        navigate('/dashboard/user');
       }
     });
 

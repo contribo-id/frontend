@@ -87,7 +87,7 @@ export default function OnboardingPage({ user, onSavePreferences }: Props) {
         profile_public: profilePublic,
         ...(user.onboarded ? {} : { consent: true }),
       });
-      navigate('/dashboard');
+      navigate('/dashboard/user');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan preferensi.');
     } finally {
@@ -232,7 +232,7 @@ export default function OnboardingPage({ user, onSavePreferences }: Props) {
         </p>
         <div className="flex items-center gap-3">
           {user.onboarded && (
-            <Link to="/dashboard" className="rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:text-ink">
+            <Link to="/dashboard/user" className="rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:text-ink">
               Batal
             </Link>
           )}

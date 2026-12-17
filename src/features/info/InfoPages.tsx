@@ -240,7 +240,7 @@ export function PrivacyPage() {
           body: (
             <p>
               Kamu dapat memperbarui data profil, mengekspor data, menyembunyikan profil, atau menghapus akun melalui{' '}
-              <Link to="/settings" className="font-semibold text-brand-700 hover:underline">Pengaturan</Link>. Penghapusan
+              <Link to="/dashboard/user/settings" className="font-semibold text-brand-700 hover:underline">Pengaturan</Link>. Penghapusan
               akun menghapus data profil dan menampilkan kontribusi sebagai milik akun yang dihapus sesuai kebutuhan
               integritas riwayat komunitas. Untuk pertanyaan lain, hubungi developer@contribo.id.
             </p>

@@ -10,11 +10,11 @@ import {
   LogoutIcon,
   MenuIcon,
   SettingsIcon,
-  ShieldIcon,
   WrenchIcon,
 } from '../features/landing/components/Icons';
 import { BrandMark } from '../features/landing/components/Navbar';
 import { Link, usePathname } from '../lib/router';
+import { dashboardPath } from '../lib/routes';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
 
@@ -42,7 +42,7 @@ function buildNav(user: AuthUser): NavGroup[] {
     {
       title: 'Ruang kerja',
       items: [
-        { to: '/dashboard', label: 'Dashboard', icon: GridIcon, match: (p) => p.startsWith('/dashboard') },
+        { to: dashboardPath(user), label: 'Dashboard', icon: GridIcon, match: (p) => p === dashboardPath(user) },
         { to: '/projects', label: 'Projects', icon: FolderIcon, match: (p) => p.startsWith('/projects') },
         { to: '/learn', label: 'Belajar', icon: BookIcon, match: (p) => p.startsWith('/learn') },
       ],
@@ -58,10 +58,7 @@ function buildNav(user: AuthUser): NavGroup[] {
 
   const manage: NavItem[] = [];
   if (user.maintained_project_ids.length > 0 || user.role === 'admin') {
-    manage.push({ to: '/maintainer', label: 'Maintainer', icon: WrenchIcon, match: (p) => p.startsWith('/maintainer') });
-  }
-  if (user.role === 'admin') {
-    manage.push({ to: '/admin', label: 'Admin', icon: ShieldIcon, match: (p) => p.startsWith('/admin') });
+    manage.push({ to: dashboardPath(user, 'maintainer'), label: 'Maintainer', icon: WrenchIcon, match: (p) => p === dashboardPath(user, 'maintainer') });
   }
   if (manage.length) groups.push({ title: 'Kelola', items: manage });
 
@@ -128,7 +125,7 @@ export default function DashboardShell({ user, onLogout, children }: Props) {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center justify-between px-5">
-        <Link to="/dashboard" aria-label="Contribo, ke dashboard">
+        <Link to={dashboardPath(user)} aria-label="Contribo, ke dashboard">
           <BrandMark />
         </Link>
         <button
@@ -175,10 +172,10 @@ export default function DashboardShell({ user, onLogout, children }: Props) {
 
       <div className="shrink-0 space-y-0.5 border-t border-line p-3">
         <Link
-          to="/settings"
-          aria-current={pathname.startsWith('/settings') ? 'page' : undefined}
+          to={dashboardPath(user, 'settings')}
+          aria-current={pathname === dashboardPath(user, 'settings') ? 'page' : undefined}
           className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-            pathname.startsWith('/settings') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'
+            pathname === dashboardPath(user, 'settings') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'
           }`}
         >
           <SettingsIcon size={18} className="text-slate-400" /> Pengaturan
@@ -231,7 +228,7 @@ export default function DashboardShell({ user, onLogout, children }: Props) {
         >
           <MenuIcon size={22} />
         </button>
-        <Link to="/dashboard" aria-label="Contribo, ke dashboard">
+        <Link to={dashboardPath(user)} aria-label="Contribo, ke dashboard">
           <BrandMark />
         </Link>
         {user.avatar_url ? (

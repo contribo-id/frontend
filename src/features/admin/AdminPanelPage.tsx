@@ -239,7 +239,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
         <h1 className="mt-2.5 text-2xl font-extrabold text-ink">Halaman ini khusus untuk Admin Contribo.</h1>
         <p className="mt-2 text-sm text-slate-600">Akun @{user.login} tidak memiliki izin akses panel admin.</p>
         <Link
-          to="/dashboard"
+          to="/dashboard/user"
           className="mt-6 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
         >
           Kembali ke Dashboard

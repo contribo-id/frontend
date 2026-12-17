@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import AppShell from './components/AppShell';
 import PageShell from './components/PageShell';
 import AdminPanelPage from './features/admin/AdminPanelPage';
@@ -26,6 +26,7 @@ import SettingsPage from './features/settings/SettingsPage';
 import StatusPage from './features/status/StatusPage';
 import { api, ensureCsrfCookie, extractApiError, fetchAllPages } from './lib/api';
 import { Link, navigate, usePathname } from './lib/router';
+import { dashboardPath, dashboardRole, isDashboardArea, parseDashboardPath } from './lib/routes';
 import { usePageMeta } from './lib/seo';
 
 /**
@@ -122,6 +123,15 @@ export default function App() {
     refreshProjects();
   }, [refreshMe, refreshProjects]);
 
+  // Rute dashboard per peran; alamat lama (/dashboard, /admin, /maintainer, ...) dialihkan ke /dashboard/{peran}/....
+  const currentRole = dashboardRole(user);
+  const dashboard = parseDashboardPath(pathname, currentRole);
+  useEffect(() => {
+    if (!dashboard || !authReady || !user) return;
+    const target = dashboardPath(user, dashboard.feature ?? undefined);
+    if (pathname.replace(/\/+$/, '') !== target) navigate(target, { replace: true });
+  }, [dashboard, authReady, user, pathname]);
+
   const handleLogout = async () => {
     try {
       await ensureCsrfCookie();
@@ -130,14 +140,7 @@ export default function App() {
       // Tetap bersihkan state lokal bila sesi sudah kedaluwarsa.
     }
     setUser(null);
-    if (
-      pathname.startsWith('/dashboard') ||
-      pathname.startsWith('/onboarding') ||
-      pathname.startsWith('/maintainer') ||
-      pathname.startsWith('/admin') ||
-      pathname.startsWith('/settings') ||
-      pathname.startsWith('/notifications')
-    ) {
+    if (isDashboardArea(pathname)) {
       navigate('/');
     }
   };
@@ -259,31 +262,34 @@ export default function App() {
     );
   }
 
-  if (pathname === '/dashboard' || pathname === '/dashboard/') {
-    return (
-      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
+  // Dashboard per peran: /dashboard/{user|admin}[/{fitur}] (alamat lama dialihkan oleh efek di atas).
+  if (dashboard) {
+    const { role: dashRole, feature } = dashboard;
+    const effectiveRole = user ? currentRole : dashRole;
+    let page: ReactNode;
+    if (feature === 'maintainer') {
+      page = <MaintainerDashboardPage user={user} projects={projects} />;
+    } else if (feature === 'notifications') {
+      page = <NotificationsPage user={user} />;
+    } else if (feature === 'settings') {
+      page = (
+        <SettingsPage user={user} onUpdateAccount={handleUpdateAccount} onDeleteAccount={handleDeleteAccount} />
+      );
+    } else if (effectiveRole === 'admin') {
+      page = <AdminPanelPage user={user} onProjectsChanged={refreshProjects} />;
+    } else {
+      page = (
         <DashboardPage
           user={user}
           onReleaseIssue={async (id) => {
             await handleReleaseIssue(id, true);
           }}
         />
-      </PageShell>
-    );
-  }
-
-  if (pathname === '/maintainer' || pathname === '/maintainer/') {
+      );
+    }
     return (
       <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
-        <MaintainerDashboardPage user={user} projects={projects} />
-      </PageShell>
-    );
-  }
-
-  if (pathname === '/admin' || pathname === '/admin/') {
-    return (
-      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
-        <AdminPanelPage user={user} onProjectsChanged={refreshProjects} />
+        {page}
       </PageShell>
     );
   }
@@ -292,26 +298,6 @@ export default function App() {
     return (
       <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
         <LearnPage user={user} />
-      </PageShell>
-    );
-  }
-
-  if (pathname === '/settings' || pathname === '/settings/') {
-    return (
-      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
-        <SettingsPage
-          user={user}
-          onUpdateAccount={handleUpdateAccount}
-          onDeleteAccount={handleDeleteAccount}
-        />
-      </PageShell>
-    );
-  }
-
-  if (pathname === '/notifications' || pathname === '/notifications/') {
-    return (
-      <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
-        <NotificationsPage user={user} />
       </PageShell>
     );
   }

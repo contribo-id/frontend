@@ -4,6 +4,7 @@ import Footer from '../features/landing/components/Footer';
 import { CloseIcon, GitHubIcon, MenuIcon } from '../features/landing/components/Icons';
 import { BrandMark } from '../features/landing/components/Navbar';
 import { Link, usePathname } from '../lib/router';
+import { dashboardPath } from '../lib/routes';
 
 interface AppShellProps {
   user: AuthUser | null;
@@ -24,13 +25,10 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
         { to: '/projects', label: 'Projects', active: pathname.startsWith('/projects') },
         { to: '/forum', label: 'Forum', active: pathname.startsWith('/forum') },
         { to: '/learn', label: 'Belajar', active: pathname.startsWith('/learn') },
-        { to: '/dashboard', label: 'Dashboard', active: pathname.startsWith('/dashboard') },
-        { to: '/notifications', label: 'Notifikasi', active: pathname.startsWith('/notifications') },
+        { to: dashboardPath(user), label: 'Dashboard', active: pathname === dashboardPath(user) },
+        { to: dashboardPath(user, 'notifications'), label: 'Notifikasi', active: pathname === dashboardPath(user, 'notifications') },
         ...(user.maintained_project_ids.length > 0 || user.role === 'admin'
-          ? [{ to: '/maintainer', label: 'Maintainer', active: pathname.startsWith('/maintainer') }]
-          : []),
-        ...(user.role === 'admin'
-          ? [{ to: '/admin', label: 'Admin', active: pathname.startsWith('/admin') }]
+          ? [{ to: dashboardPath(user, 'maintainer'), label: 'Maintainer', active: pathname === dashboardPath(user, 'maintainer') }]
           : []),
         ...(user.role !== 'admin'
           ? [{ to: `/u/${user.login}`, label: 'Portofolio Saya', active: pathname === `/u/${user.login}` }]
@@ -72,7 +70,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
             {user ? (
               <>
                 <Link
-                  to="/settings"
+                  to={dashboardPath(user, 'settings')}
                   className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-slate-400"
                   title="Pengaturan akun & privasi"
                 >

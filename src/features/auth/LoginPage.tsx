@@ -26,7 +26,7 @@ export default function LoginPage({ user, errorReason }: Props) {
         <p className="font-mono text-xs text-slate-500">Sudah masuk sebagai @{user.login}</p>
         <h1 className="mt-2 text-2xl font-extrabold text-ink">Halo, {user.name}.</h1>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link to="/dashboard" className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600">
+          <Link to="/dashboard/user" className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600">
             Buka Dashboard
           </Link>
           <Link to={`/u/${user.login}`} className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-slate-400">
