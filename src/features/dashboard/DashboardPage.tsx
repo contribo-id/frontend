@@ -9,6 +9,7 @@ import {
 } from '../projects/types';
 import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
+import { CreateProjectCard } from './CreateProjectCard';
 
 interface ApiClaimItem {
   id: number;
@@ -235,6 +236,8 @@ export default function DashboardPage({ user, onReleaseIssue }: Props) {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-8">
+          <CreateProjectCard />
+
           {/* 1. Klaim Issue Aktif */}
           <section aria-labelledby="claims-heading">
             <div className="flex items-baseline justify-between">
