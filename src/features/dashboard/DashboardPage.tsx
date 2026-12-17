@@ -236,7 +236,7 @@ export default function DashboardPage({ user, onReleaseIssue }: Props) {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-8">
-          <CreateProjectCard />
+          <CreateProjectCard user={user} />
 
           {/* 1. Klaim Issue Aktif */}
           <section aria-labelledby="claims-heading">
