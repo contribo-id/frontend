@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import AppShell from './components/AppShell';
 import PageShell from './components/PageShell';
 import AdminPanelPage from './features/admin/AdminPanelPage';
+import AdminLoginPage from './features/auth/AdminLoginPage';
 import AuthCallbackPage from './features/auth/AuthCallbackPage';
 import LoginPage from './features/auth/LoginPage';
 import OnboardingPage from './features/auth/OnboardingPage';
@@ -23,7 +24,7 @@ import ProjectsCatalogPage from './features/projects/ProjectsCatalogPage';
 import type { ProjectCategory, ProjectRecord } from './features/projects/types';
 import SettingsPage from './features/settings/SettingsPage';
 import StatusPage from './features/status/StatusPage';
-import { api, ensureCsrfCookie, extractApiError } from './lib/api';
+import { api, ensureCsrfCookie, extractApiError, fetchAllPages } from './lib/api';
 import { Link, navigate, usePathname } from './lib/router';
 import { usePageMeta } from './lib/seo';
 
@@ -72,8 +73,7 @@ export default function App() {
   const refreshProjects = useCallback(async () => {
     setProjectsLoading(true);
     try {
-      const res = await api.get<{
-        data: {
+      const { rows } = await fetchAllPages<{
           slug: string;
           title: string;
           summary: string;
@@ -84,10 +84,7 @@ export default function App() {
           open_issue_count: number;
           good_first_issue_count: number;
           links: { repository: string };
-        }[];
-      }>('/api/v1/projects');
-
-      const rows = res.data.data ?? [];
+        }>('/api/v1/projects', { per_page: 50 });
       const live: ProjectRecord[] = rows.map((p) => ({
         slug: p.slug,
         name: p.title,
@@ -246,6 +243,14 @@ export default function App() {
     );
   }
 
+  if (pathname === '/admin/login' || pathname === '/admin/login/') {
+    return (
+      <AppShell user={user} onLogout={handleLogout}>
+        <AdminLoginPage user={user} onRefreshMe={refreshMe} />
+      </AppShell>
+    );
+  }
+
   if (pathname === '/onboarding' || pathname === '/onboarding/') {
     return (
       <AppShell user={user} onLogout={handleLogout}>
@@ -353,7 +358,11 @@ export default function App() {
   if (pathname === '/projects' || pathname === '/projects/') {
     return (
       <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
-        <ProjectsCatalogPage user={user} projects={projects} claimedIssueIds={claimedIssueIds} />
+        <ProjectsCatalogPage
+          user={user}
+          projects={projects}
+          claimedIssueIds={claimedIssueIds}
+        />
       </PageShell>
     );
   }
@@ -402,7 +411,7 @@ export default function App() {
     const username = decodeURIComponent(portfolioMatch[1]);
     return (
       <PageShell user={user} authReady={authReady} onLogout={handleLogout}>
-        <PublicPortfolioPage username={username} isOwner={user?.login === username} />
+        <PublicPortfolioPage username={username} isOwner={user?.login === username} viewer={user} />
       </PageShell>
     );
   }

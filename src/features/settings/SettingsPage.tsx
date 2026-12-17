@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { AuthUser } from '../auth/types';
 import { DIFFICULTY_LABEL, PROJECT_CATEGORIES } from '../projects/types';
-import { API_BASE_URL } from '../../lib/api';
+import { API_BASE_URL, api, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
 
 interface Props {
@@ -27,6 +27,16 @@ export default function SettingsPage({
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [confirmLogin, setConfirmLogin] = useState('');
+  const [githubStats, setGithubStats] = useState<Record<string, unknown> | null>(null);
+  const [githubError, setGithubError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    api
+      .get<{ data: Record<string, unknown> }>('/api/v1/me/github')
+      .then((res) => setGithubStats(res.data.data ?? {}))
+      .catch((err) => setGithubError(extractApiError(err, 'Statistik GitHub belum dapat dimuat.')));
+  }, [user]);
 
   if (!user) {
     return (
@@ -147,7 +157,33 @@ export default function SettingsPage({
         </div>
       </form>
 
-      {/* 2. Ekspor Data Pribadi */}
+      {/* 2. Statistik GitHub */}
+      <section className="mt-6 rounded-2xl border border-line bg-white p-6">
+        <h2 className="text-base font-bold text-ink">Statistik profil GitHub</h2>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          Data sinkron dari API GitHub yang terhubung ke akun Contribo.
+        </p>
+        {githubError ? (
+          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">{githubError}</p>
+        ) : !githubStats ? (
+          <p className="mt-4 text-xs text-slate-500">Memuat statistik GitHub...</p>
+        ) : (
+          <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            {[
+              ['Repositori', githubStats.public_repos ?? githubStats.repositories],
+              ['Kontributor', githubStats.contributions ?? githubStats.contribution_count],
+              ['Pengikut', githubStats.followers],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="rounded-xl border border-line bg-paper p-4">
+                <dt className="font-mono text-[10px] uppercase text-slate-500">{String(label)}</dt>
+                <dd className="mt-1 text-xl font-extrabold text-ink">{typeof value === 'number' ? value.toLocaleString('id-ID') : value ? String(value) : '-'}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+
+      {/* 3. Ekspor Data Pribadi */}
       <section className="mt-6 rounded-2xl border border-line bg-white p-6">
         <h2 className="text-base font-bold text-ink">Ekspor data pribadi</h2>
         <p className="mt-1 text-xs leading-relaxed text-slate-600">

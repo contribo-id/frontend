@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import axios from 'axios';
 import type { AuthUser } from '../auth/types';
 import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
-import { Link } from '../../lib/router';
+import ReportButton from '../../components/ReportButton';
+import { Link, navigate } from '../../lib/router';
 
 interface ApiReplyNode {
   id: number;
   body: string | null;
   author: string | null;
+  author_login?: string | null;
   hidden: boolean;
   created_at: string;
   replies?: ApiReplyNode[];
@@ -18,15 +20,19 @@ interface ThreadDetail {
   title: string;
   body: string;
   author?: string | null;
+  author_login?: string | null;
   is_locked?: boolean;
   created_at?: string;
-  project?: { slug?: string; title?: string } | null;
+  project?: { id?: number; slug?: string; title?: string } | null;
   replies?: ApiReplyNode[];
 }
 
 interface ReplyRow {
   id: number;
+  /** Kedalaman balasan (0 = langsung ke thread); dipakai untuk menjorokkan balasan bertingkat. */
+  depth: number;
   author: string;
+  authorLogin: string;
   body: string;
   created_at: string;
 }
@@ -39,18 +45,20 @@ function formatDate(iso: string): string {
 
 function flatten(nodes: ApiReplyNode[]): ReplyRow[] {
   const rows: ReplyRow[] = [];
-  const walk = (list: ApiReplyNode[]) => {
+  const walk = (list: ApiReplyNode[], depth: number) => {
     for (const node of list) {
       rows.push({
         id: node.id,
+        depth,
         author: node.hidden ? 'tersembunyi' : node.author ?? 'pengguna',
+        authorLogin: node.author_login ?? node.author ?? '',
         body: node.hidden ? '[Balasan disembunyikan moderator]' : node.body ?? '',
         created_at: node.created_at,
       });
-      if (node.replies?.length) walk(node.replies);
+      if (node.replies?.length) walk(node.replies, depth + 1);
     }
   };
-  walk(nodes);
+  walk(nodes, 0);
   return rows;
 }
 
@@ -66,6 +74,8 @@ export default function ThreadPage({ id, user }: { id: string; user: AuthUser | 
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
+  /** Balasan yang sedang dibalas (mengirim `parent_id`); null = membalas thread langsung. */
+  const [replyTo, setReplyTo] = useState<ReplyRow | null>(null);
   const [sending, setSending] = useState(false);
 
   const load = useCallback(async () => {
@@ -97,14 +107,48 @@ export default function ThreadPage({ id, user }: { id: string; user: AuthUser | 
     setError(null);
     try {
       await ensureCsrfCookie();
-      await api.post(`/api/v1/threads/${thread.id}/replies`, { body });
+      await api.post(`/api/v1/threads/${thread.id}/replies`, { body, ...(replyTo ? { parent_id: replyTo.id } : {}) });
       setReplyText('');
+      setReplyTo(null);
       const detail = await api.get<{ data: ThreadDetail }>(`/api/v1/threads/${thread.id}`);
       setReplies(flatten(detail.data.data.replies ?? []));
     } catch (err) {
       setError(extractApiError(err, 'Gagal mengirim balasan.'));
     } finally {
       setSending(false);
+    }
+  };
+
+  const toggleLocked = async () => {
+    if (!thread) return;
+    try {
+      await ensureCsrfCookie();
+      await api.patch(`/api/v1/threads/${thread.id}`, { is_locked: !thread.is_locked });
+      setThread((prev) => prev ? { ...prev, is_locked: !prev.is_locked } : prev);
+    } catch (err) {
+      setError(extractApiError(err, 'Gagal mengubah status kunci thread.'));
+    }
+  };
+
+  const deleteThread = async () => {
+    if (!thread || !window.confirm('Sembunyikan thread ini?')) return;
+    try {
+      await ensureCsrfCookie();
+      await api.delete(`/api/v1/threads/${thread.id}`);
+      navigate('/forum');
+    } catch (err) {
+      setError(extractApiError(err, 'Gagal menyembunyikan thread.'));
+    }
+  };
+
+  const deleteReply = async (replyId: number) => {
+    if (!window.confirm('Sembunyikan balasan ini?')) return;
+    try {
+      await ensureCsrfCookie();
+      await api.delete(`/api/v1/replies/${replyId}`);
+      await load();
+    } catch (err) {
+      setError(extractApiError(err, 'Gagal menyembunyikan balasan.'));
     }
   };
 
@@ -137,6 +181,10 @@ export default function ThreadPage({ id, user }: { id: string; user: AuthUser | 
   }
 
   const projectSlug = thread.project?.slug;
+  const canModerate = Boolean(user && (
+    user.role === 'admin' ||
+    (thread.project?.id !== undefined && user.maintained_project_ids.includes(thread.project.id))
+  ));
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-10 md:py-14">
@@ -160,6 +208,33 @@ export default function ThreadPage({ id, user }: { id: string; user: AuthUser | 
           {thread.is_locked && ' · Dikunci'}
         </p>
         <p className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-slate-700">{thread.body}</p>
+        {user && (thread.author_login ?? thread.author)?.toLowerCase() !== user.login.toLowerCase() && (
+          <div className="mt-4">
+            <ReportButton user={user} targetType="thread" targetId={thread.id} label="thread ini" />
+          </div>
+        )}
+        {user && (
+          <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+            {canModerate && (
+              <button
+                type="button"
+                onClick={toggleLocked}
+                className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-400"
+              >
+                {thread.is_locked ? 'Buka kunci thread' : 'Kunci thread'}
+              </button>
+            )}
+            {canModerate || (thread.author_login ?? thread.author)?.toLowerCase() === user.login.toLowerCase() ? (
+              <button
+                type="button"
+                onClick={deleteThread}
+                className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+              >
+                Sembunyikan thread
+              </button>
+            ) : null}
+          </div>
+        )}
       </article>
 
       {error && (
@@ -179,11 +254,41 @@ export default function ThreadPage({ id, user }: { id: string; user: AuthUser | 
         ) : (
           <ul className="mt-3 space-y-3">
             {replies.map((r) => (
-              <li key={r.id} className="rounded-xl border border-line bg-white p-4">
+              <li key={r.id} className="rounded-xl border border-line bg-white p-4" style={{ marginLeft: Math.min(r.depth, 4) * 20 }}>
                 <p className="text-xs text-slate-500">
                   <span className="font-semibold text-ink">@{r.author}</span> · {formatDate(r.created_at)}
                 </p>
                 <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{r.body}</p>
+                {user && !thread.is_locked && (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplyTo(r);
+                        document.getElementById('reply-body')?.focus();
+                      }}
+                      className="text-xs font-semibold text-brand-700 hover:underline"
+                    >
+                      Balas
+                    </button>
+                  </div>
+                )}
+                {user && r.authorLogin.toLowerCase() !== user.login.toLowerCase() && (
+                  <div className="mt-2">
+                    <ReportButton user={user} targetType="reply" targetId={r.id} label="balasan ini" />
+                  </div>
+                )}
+                {user && (canModerate || r.authorLogin.toLowerCase() === user.login.toLowerCase()) && (
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => deleteReply(r.id)}
+                      className="text-xs font-semibold text-rose-700 hover:underline"
+                    >
+                      Sembunyikan balasan
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -195,6 +300,12 @@ export default function ThreadPage({ id, user }: { id: string; user: AuthUser | 
       ) : user ? (
         <form onSubmit={submitReply} className="mt-6 rounded-2xl border border-line bg-white p-4">
           <label htmlFor="reply-body" className="text-xs font-semibold text-ink">Balas sebagai @{user.login}</label>
+          {replyTo && (
+            <p className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-paper px-3 py-2 text-xs text-slate-600">
+              <span>Membalas <span className="font-semibold text-ink">@{replyTo.author}</span></span>
+              <button type="button" onClick={() => setReplyTo(null)} className="font-semibold text-brand-700 hover:underline">Batal</button>
+            </p>
+          )}
           <textarea
             id="reply-body"
             rows={3}

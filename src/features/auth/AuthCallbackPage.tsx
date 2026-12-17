@@ -32,7 +32,7 @@ export default function AuthCallbackPage({ onRefreshMe }: Props) {
         navigate('/onboarding');
       } else if (me.role === 'admin') {
         navigate('/admin');
-      } else if (me.role === 'maintainer') {
+      } else if (me.maintained_project_ids.length > 0) {
         navigate('/maintainer');
       } else {
         navigate('/dashboard');

@@ -33,6 +33,8 @@ export interface ProjectIssue {
 }
 
 export interface ProjectRecord {
+  /** ID di backend; dipakai untuk melaporkan project. Tidak ada pada data contoh. */
+  id?: number;
   slug: string;
   name: string;
   full_name: string;

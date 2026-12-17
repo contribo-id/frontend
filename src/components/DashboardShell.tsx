@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from 'react';
-import type { AuthUser } from '../features/auth/types';
+import { userHandle, type AuthUser } from '../features/auth/types';
 import {
   BadgeIcon,
   BookIcon,
@@ -32,8 +32,7 @@ interface NavGroup {
 }
 
 const ROLE_LABEL: Record<AuthUser['role'], string> = {
-  contributor: 'Kontributor',
-  maintainer: 'Maintainer',
+  user: 'User',
   admin: 'Admin',
 };
 
@@ -58,7 +57,7 @@ function buildNav(user: AuthUser): NavGroup[] {
   }
 
   const manage: NavItem[] = [];
-  if (user.role === 'maintainer' || user.role === 'admin') {
+  if (user.maintained_project_ids.length > 0 || user.role === 'admin') {
     manage.push({ to: '/maintainer', label: 'Maintainer', icon: WrenchIcon, match: (p) => p.startsWith('/maintainer') });
   }
   if (user.role === 'admin') {
@@ -198,7 +197,7 @@ export default function DashboardShell({ user, onLogout, children }: Props) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-ink">{user.name}</p>
             <p className="truncate font-mono text-[11px] text-slate-500">
-              @{user.login} · {ROLE_LABEL[user.role]}
+              {userHandle(user)} · {ROLE_LABEL[user.role]}
             </p>
           </div>
           <button

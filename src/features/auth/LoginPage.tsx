@@ -12,6 +12,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   denied: 'Otorisasi GitHub dibatalkan. Silakan coba masuk lagi jika ingin melanjutkan.',
   failed: 'Gagal terhubung ke GitHub OAuth. Periksa konfigurasi OAuth App di backend lalu coba lagi.',
   suspended: 'Akun ini sedang ditangguhkan oleh admin.',
+  admin_password_required: 'Akun admin harus masuk menggunakan username dan password.',
 };
 
 /**
@@ -37,7 +38,10 @@ export default function LoginPage({ user, errorReason }: Props) {
   }
 
   const errorMessage = errorReason ? (ERROR_MESSAGES[errorReason] ?? 'Login GitHub gagal. Silakan coba lagi.') : null;
-  const githubLoginUrl = `${API_BASE_URL}/auth/github/redirect`;
+  const githubLoginUrl = new URL(`${API_BASE_URL}/auth/github/redirect`);
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    githubLoginUrl.searchParams.set('frontend_url', window.location.origin);
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 md:py-20">
@@ -48,7 +52,7 @@ export default function LoginPage({ user, errorReason }: Props) {
             Satu akun GitHub untuk klaim issue dan mencatat PR.
           </h1>
           <p className="mt-4 text-[16px] leading-relaxed text-slate-600">
-            Contribo tidak membuat password terpisah. Saat kamu masuk, kami hanya membaca username, nama, dan email GitHub
+            Untuk akun user, Contribo tidak membuat password terpisah. Saat kamu masuk, kami hanya membaca username, nama, dan email GitHub
             untuk menautkan Pull Request di organisasi <span className="font-mono text-sm text-ink">contribo-id</span>.
           </p>
 
@@ -81,7 +85,7 @@ export default function LoginPage({ user, errorReason }: Props) {
           )}
 
           <a
-            href={githubLoginUrl}
+            href={githubLoginUrl.toString()}
             className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-lg bg-ink px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-600"
           >
             <GitHubIcon size={17} /> Masuk dengan GitHub
@@ -91,6 +95,12 @@ export default function LoginPage({ user, errorReason }: Props) {
             Hanya ingin melihat dulu?{' '}
             <Link to="/projects" className="font-semibold text-ink hover:text-brand-600">
               Jelajahi katalog proyek
+            </Link>
+          </p>
+          <p className="mt-3 text-center text-xs text-slate-500">
+            Admin?{' '}
+            <Link to="/admin/login" className="font-semibold text-ink hover:text-brand-600">
+              Masuk dengan username dan password
             </Link>
           </p>
         </div>

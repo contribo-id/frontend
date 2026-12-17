@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AuthUser } from '../auth/types';
-import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
+import { api, fetchAllPages, ensureCsrfCookie, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
 
 interface ApiNotification {
@@ -40,10 +40,9 @@ export default function NotificationsPage({ user }: { user: AuthUser | null }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get<{ data: ApiNotification[]; meta?: { unread?: number } }>('/api/v1/me/notifications');
-      const rows = res.data.data ?? [];
+      const { rows, meta } = await fetchAllPages<ApiNotification, { unread?: number }>('/api/v1/me/notifications');
       setItems(rows);
-      setUnread(res.data.meta?.unread ?? rows.filter((n) => !n.read_at).length);
+      setUnread(meta?.unread ?? rows.filter((n) => !n.read_at).length);
     } catch (err) {
       setError(extractApiError(err, 'Notifikasi belum bisa dimuat.'));
       setItems([]);

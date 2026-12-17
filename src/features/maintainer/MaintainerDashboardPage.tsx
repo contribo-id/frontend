@@ -8,7 +8,7 @@ import {
   type ProjectCategory,
   type ProjectRecord,
 } from '../projects/types';
-import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
+import { api, ensureCsrfCookie, extractApiError, fetchAllPages } from '../../lib/api';
 import { Link } from '../../lib/router';
 
 interface ApiMaintainerPr {
@@ -39,7 +39,7 @@ const SLA_HOURS = 72;
  * - `POST /api/v1/project-proposals`
  */
 export default function MaintainerDashboardPage({ user, projects }: Props) {
-  const [stateFilter, setStateFilter] = useState<'open' | 'merged'>('open');
+  const [stateFilter, setStateFilter] = useState<'open' | 'merged' | 'closed'>('open');
   const [queue, setQueue] = useState<ApiMaintainerPr[]>([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -74,13 +74,11 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
   const [savingRec, setSavingRec] = useState(false);
 
   const loadQueue = useCallback(async () => {
-    if (!user || (user.role !== 'maintainer' && user.role !== 'admin')) return;
+    if (!user || (user.maintained_project_ids.length === 0 && user.role !== 'admin')) return;
     setLoading(true);
     try {
-      const res = await api.get<{ data: ApiMaintainerPr[] }>('/api/v1/maintainer/pull-requests', {
-        params: { state: stateFilter },
-      });
-      setQueue(res.data.data ?? []);
+      const { rows } = await fetchAllPages<ApiMaintainerPr>('/api/v1/maintainer/pull-requests', { state: stateFilter });
+      setQueue(rows);
     } catch (err) {
       setNotice({ kind: 'err', text: extractApiError(err, 'Gagal memuat antrean Pull Request.') });
     } finally {
@@ -113,7 +111,7 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
     );
   }
 
-  if (user.role !== 'maintainer' && user.role !== 'admin') {
+  if (user.maintained_project_ids.length === 0 && user.role !== 'admin') {
     return (
       <div className="mx-auto max-w-lg px-5 py-20 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-rose-700">403 · Tidak berhak</p>
@@ -342,6 +340,7 @@ export default function MaintainerDashboardPage({ user, projects }: Props) {
               {([
                 ['open', 'Terbuka'],
                 ['merged', 'Merged'],
+                ['closed', 'Ditutup'],
               ] as const).map(([id, label]) => (
                 <button
                   key={id}

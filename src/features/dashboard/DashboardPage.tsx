@@ -5,6 +5,7 @@ import {
   DIFFICULTY_LABEL,
   MAX_ACTIVE_CLAIMS,
   PROJECT_CATEGORIES,
+  type ProjectCategory,
 } from '../projects/types';
 import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
@@ -53,6 +54,13 @@ interface ApiNotification {
   created_at: string;
 }
 
+interface ApiFollowedProject {
+  slug: string;
+  title: string;
+  summary?: string;
+  category?: ProjectCategory;
+}
+
 interface Props {
   user: AuthUser | null;
   onReleaseIssue: (issueId: number) => Promise<void>;
@@ -98,6 +106,7 @@ export default function DashboardPage({ user, onReleaseIssue }: Props) {
   const [prs, setPrs] = useState<ApiMyPrItem[]>([]);
   const [recommended, setRecommended] = useState<ApiRecommendedIssue[]>([]);
   const [notifications, setNotifications] = useState<ApiNotification[]>([]);
+  const [followedProjects, setFollowedProjects] = useState<ApiFollowedProject[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -106,14 +115,16 @@ export default function DashboardPage({ user, onReleaseIssue }: Props) {
     if (!user) return;
     setLoading(true);
     try {
-      const [claimRes, prRes, notifRes] = await Promise.all([
+      const [claimRes, prRes, notifRes, followRes] = await Promise.all([
         api.get<{ data: ApiClaimItem[] }>('/api/v1/me/claims'),
         api.get<{ data: ApiMyPrItem[] }>('/api/v1/me/pull-requests'),
         api.get<{ data: ApiNotification[]; meta?: { unread?: number } }>('/api/v1/me/notifications'),
+        api.get<{ data: ApiFollowedProject[] }>('/api/v1/me/follows'),
       ]);
       setClaims((claimRes.data.data ?? []).filter((c) => c.status === 'active'));
       setPrs(prRes.data.data ?? []);
       setNotifications(notifRes.data.data ?? []);
+      setFollowedProjects(followRes.data.data ?? []);
       setUnreadCount(notifRes.data.meta?.unread ?? (notifRes.data.data ?? []).filter((n) => !n.read_at).length);
 
       if (user.onboarded) {
@@ -370,6 +381,23 @@ export default function DashboardPage({ user, onReleaseIssue }: Props) {
 
         {/* Sidebar kanan: Notifikasi */}
         <aside>
+          <div className="mb-6 rounded-2xl border border-line bg-white p-5">
+            <h2 className="text-sm font-bold text-ink">Proyek yang diikuti</h2>
+            {followedProjects.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-500">Belum ada proyek yang kamu ikuti.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line">
+                {followedProjects.map((project) => (
+                  <li key={project.slug} className="py-2.5 first:pt-0 last:pb-0">
+                    <Link to={`/projects/${project.slug}`} className="block text-xs font-bold text-ink hover:text-brand-600">
+                      {project.title}
+                    </Link>
+                    {project.summary && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">{project.summary}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <div className="rounded-2xl border border-line bg-white p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-ink">

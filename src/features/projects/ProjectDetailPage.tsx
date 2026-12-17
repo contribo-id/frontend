@@ -8,7 +8,8 @@ import {
   IssueIcon,
 } from '../landing/components/Icons';
 import { COMMUNITY_URL } from '../landing/data';
-import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
+import { api, ensureCsrfCookie, extractApiError, fetchAllPages } from '../../lib/api';
+import ReportButton from '../../components/ReportButton';
 import { Link, navigate } from '../../lib/router';
 import AskMaintainerPanel from './components/AskMaintainerPanel';
 import ProjectForumTab from './components/ProjectForumTab';
@@ -76,7 +77,7 @@ interface Props {
   onReleaseIssue: (issueId: number, isLive: boolean) => Promise<{ ok: boolean; message: string }>;
 }
 
-type DetailTab = 'issues' | 'forum' | 'kanban';
+type DetailTab = 'issues' | 'forum' | 'kanban' | 'metrics';
 type IssueFilter = 'all' | 'good_first' | 'available';
 
 /**
@@ -101,7 +102,13 @@ export default function ProjectDetailPage({
   /** Tab awal bisa dibuka dari tautan `/projects/:slug?tab=diskusi`. */
   const [activeTab, setActiveTab] = useState<DetailTab>(() => {
     const tab = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
-    return tab === 'diskusi' || tab === 'forum' ? 'forum' : tab === 'kanban' ? 'kanban' : 'issues';
+    return tab === 'diskusi' || tab === 'forum'
+      ? 'forum'
+      : tab === 'kanban'
+        ? 'kanban'
+        : tab === 'metrics' || tab === 'metrik'
+          ? 'metrics'
+          : 'issues';
   });
   const [issueFilter, setIssueFilter] = useState<IssueFilter>('all');
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
@@ -109,6 +116,8 @@ export default function ProjectDetailPage({
   const [followerCount, setFollowerCount] = useState<number | null>(null);
   const [busyIssueId, setBusyIssueId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
+  const [projectMetrics, setProjectMetrics] = useState<Record<string, unknown> | null>(null);
+  const [projectMetricsError, setProjectMetricsError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -118,12 +127,12 @@ export default function ProjectDetailPage({
 
     Promise.all([
       api.get<{ data: ApiProjectDetail }>(`/api/v1/projects/${encodeURIComponent(slug)}`),
-      api.get<{ data: ApiIssueItem[] }>(`/api/v1/projects/${encodeURIComponent(slug)}/issues`),
+      fetchAllPages<ApiIssueItem>(`/api/v1/projects/${encodeURIComponent(slug)}/issues`),
     ])
       .then(([projRes, issRes]) => {
         if (!active) return;
         const p = projRes.data.data;
-        const issues: ProjectIssue[] = (issRes.data.data ?? []).map((iss) => ({
+        const issues: ProjectIssue[] = issRes.rows.map((iss) => ({
           id: iss.id,
           number: iss.number,
           title: iss.title,
@@ -138,6 +147,7 @@ export default function ProjectDetailPage({
 
         const firstMaintainer = p.maintainers[0];
         const mapped: ProjectRecord = {
+          id: p.id,
           slug: p.slug,
           name: p.title,
           full_name: p.links.repository.replace(/^https?:\/\/github\.com\//, ''),
@@ -201,6 +211,23 @@ export default function ProjectDetailPage({
       active = false;
     };
   }, [isLive, user, slug]);
+
+  useEffect(() => {
+    if (!isLive) return;
+    let active = true;
+    setProjectMetricsError(null);
+    api
+      .get<{ data: Record<string, unknown> }>(`/api/v1/projects/${encodeURIComponent(slug)}/metrics`)
+      .then((res) => {
+        if (active) setProjectMetrics(res.data.data ?? {});
+      })
+      .catch((err) => {
+        if (active) setProjectMetricsError(extractApiError(err, 'Metrik proyek belum dapat dimuat.'));
+      });
+    return () => {
+      active = false;
+    };
+  }, [isLive, slug]);
 
   const project = liveProject;
 
@@ -368,6 +395,9 @@ export default function ProjectDetailPage({
               {project.tech_stack.length > 0 && ` · ${project.tech_stack.join(' · ')}`}
             </p>
             <p className="mt-3 text-[15px] leading-relaxed text-slate-600">{project.description}</p>
+            <div className="mt-3">
+              <ReportButton user={user} targetType="project" targetId={project.id} label="project ini" />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -405,6 +435,7 @@ export default function ProjectDetailPage({
             ['issues', `Issue (${project.issues.length})`],
             ['forum', 'Diskusi'],
             ['kanban', 'Kanban Tim'],
+            ['metrics', 'Metrik'],
           ] as const).map(([id, label]) => {
             const on = activeTab === id;
             return (
@@ -429,6 +460,32 @@ export default function ProjectDetailPage({
       {activeTab === 'kanban' ? (
         <div className="mt-8">
           <ProjectKanbanTab slug={project.slug} isLive={isLive} user={user} />
+        </div>
+      ) : activeTab === 'metrics' ? (
+        <div className="mt-8 rounded-2xl border border-line bg-white p-6">
+          <h2 className="text-xl font-extrabold text-ink">Metrik proyek</h2>
+          <p className="mt-1 text-xs text-slate-500">Data langsung dari <span className="font-mono">GET /api/v1/projects/{slug}/metrics</span></p>
+          {projectMetricsError ? (
+            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{projectMetricsError}</p>
+          ) : !projectMetrics ? (
+            <p className="mt-6 text-sm text-slate-500">Memuat metrik proyek...</p>
+          ) : (
+            <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ['Kontributor', projectMetrics.contributors ?? projectMetrics.total_contributors],
+                ['PR terbuka', projectMetrics.open_pull_requests ?? projectMetrics.open_prs],
+                ['PR merged', projectMetrics.merged_pull_requests ?? projectMetrics.merged_prs],
+                ['Issue terbuka', projectMetrics.open_issues ?? projectMetrics.open_issue_count],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="rounded-xl border border-line bg-paper p-4">
+                  <dt className="font-mono text-[10px] uppercase text-slate-500">{String(label)}</dt>
+                  <dd className="mt-1 text-2xl font-extrabold text-ink">
+                    {typeof value === 'number' ? value.toLocaleString('id-ID') : value ? String(value) : '-'}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">

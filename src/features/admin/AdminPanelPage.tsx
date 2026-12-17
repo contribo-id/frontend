@@ -8,6 +8,7 @@ import {
 } from '../projects/types';
 import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
+import AdminDashboardTab from './AdminDashboardTab';
 import AdminLearningTab from './AdminLearningTab';
 import AdminUsersTab from './AdminUsersTab';
 
@@ -63,7 +64,7 @@ interface Props {
   onProjectsChanged: () => void;
 }
 
-type AdminTab = 'proposals' | 'projects' | 'reports' | 'users' | 'learning';
+type AdminTab = 'dashboard' | 'proposals' | 'projects' | 'reports' | 'users' | 'learning';
 type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'all';
 type ReportStatus = 'open' | 'resolved' | 'all';
 
@@ -110,7 +111,7 @@ function readLastPage(payload: Paginated<unknown>, rowCount: number): number {
  * kegagalan satu endpoint tidak mengosongkan seluruh panel.
  */
 export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
-  const [tab, setTab] = useState<AdminTab>('proposals');
+  const [tab, setTab] = useState<AdminTab>('dashboard');
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -222,10 +223,10 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Khusus Admin</p>
         <h1 className="mt-2.5 text-2xl font-extrabold text-ink">Masuk untuk membuka Panel Admin.</h1>
         <Link
-          to="/login"
+          to="/admin/login"
           className="mt-6 inline-block rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
         >
-          Masuk dengan GitHub
+          Masuk sebagai Admin
         </Link>
       </div>
     );
@@ -404,10 +405,10 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-brand-600">Panel Admin</p>
             <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-              Persetujuan proyek, maintainer, & moderasi.
+              Pantau pengguna dan kelola Contribo.
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Terhubung langsung ke backend <span className="font-mono text-ink">/api/v1/admin</span>.
+              Ringkasan akun dan data pengguna di Contribo.
             </p>
           </div>
           <button
@@ -437,6 +438,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
 
         <div className="mt-6 flex flex-wrap gap-6 text-sm font-semibold" role="tablist" aria-label="Bagian panel admin">
           {([
+            ['dashboard', 'Dashboard'],
             ['proposals', `Pengajuan proyek (${proposals.length})`],
             ['projects', `Proyek & Maintainer (${projects.length})`],
             ['reports', `Laporan moderasi (${reports.length})`],
@@ -922,6 +924,7 @@ export default function AdminPanelPage({ user, onProjectsChanged }: Props) {
         </section>
       )}
 
+      {tab === 'dashboard' && <AdminDashboardTab />}
       {tab === 'users' && <AdminUsersTab onNotice={setNotice} />}
       {tab === 'learning' && <AdminLearningTab onNotice={setNotice} />}
     </div>

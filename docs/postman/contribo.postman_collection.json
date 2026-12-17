@@ -2148,8 +2148,54 @@
     },
     {
       "name": "08 - Admin",
-      "description": "Butuh akun admin: `docker compose exec app php artisan contribo:make-admin <username>`.",
+      "description": "Butuh akun admin: jalankan `contribo:make-admin <username>` lalu `contribo:set-admin-password <username>`.",
       "item": [
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "login"
+              ]
+            },
+            "description": "Setelah meminta `GET /sanctum/csrf-cookie`, isi `username` dengan username GitHub admin dan `password` dari environment lokal. Tidak perlu login GitHub untuk akun admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
         {
           "name": "Semua project",
           "event": [

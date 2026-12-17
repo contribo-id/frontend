@@ -1,12 +1,13 @@
 import type { DifficultyLevel, ProjectCategory } from '../projects/types';
 
-export type UserRole = 'contributor' | 'maintainer' | 'admin';
+export type UserRole = 'user' | 'admin';
 
 /** Bentuk mentah user dari `GET /api/v1/me` (ProfileController::present). */
 export interface ApiMeResponse {
   id: number;
-  github_login: string;
-  name: string;
+  /** Kosong untuk akun admin, karena admin masuk dengan email + password tanpa GitHub. */
+  github_login: string | null;
+  name: string | null;
   email: string | null;
   avatar_url: string | null;
   cv_url: string | null;
@@ -37,20 +38,22 @@ export interface AuthUser {
 function makeInitials(name: string, login: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return (name || login).slice(0, 2).toUpperCase();
+  return (name || login || 'A').slice(0, 2).toUpperCase();
 }
 
 /** Petakan respons `GET /api/v1/me` menjadi `AuthUser` frontend. */
 export function mapApiMeToAuthUser(me: ApiMeResponse): AuthUser {
-  const isMaintainer = (me.maintained_project_ids?.length ?? 0) > 0;
-  const role: UserRole =
-    me.role === 'admin' ? 'admin' : me.role === 'maintainer' || isMaintainer ? 'maintainer' : 'contributor';
+  const role: UserRole = me.role === 'admin' ? 'admin' : 'user';
+
+  // Admin tidak punya akun GitHub: tampilkan nama atau email sebagai gantinya.
+  const login = me.github_login ?? '';
+  const name = me.name || login || me.email || 'Admin';
 
   return {
     id: me.id,
-    login: me.github_login,
-    name: me.name || me.github_login,
-    initials: makeInitials(me.name, me.github_login),
+    login,
+    name,
+    initials: makeInitials(name, login),
     avatar_url: me.avatar_url,
     role,
     maintained_project_ids: me.maintained_project_ids ?? [],
@@ -60,4 +63,9 @@ export function mapApiMeToAuthUser(me: ApiMeResponse): AuthUser {
     profile_public: Boolean(me.profile_public),
     cv_url: me.cv_url ?? undefined,
   };
+}
+
+/** Teks pengenal di navigasi: @username GitHub untuk user, nama/email untuk admin (tanpa GitHub). */
+export function userHandle(user: Pick<AuthUser, 'login' | 'name'>): string {
+  return user.login ? `@${user.login}` : user.name;
 }

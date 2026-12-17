@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { AuthUser } from '../features/auth/types';
+import { userHandle, type AuthUser } from '../features/auth/types';
 import Footer from '../features/landing/components/Footer';
 import { CloseIcon, GitHubIcon, MenuIcon } from '../features/landing/components/Icons';
 import { BrandMark } from '../features/landing/components/Navbar';
@@ -26,7 +26,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
         { to: '/learn', label: 'Belajar', active: pathname.startsWith('/learn') },
         { to: '/dashboard', label: 'Dashboard', active: pathname.startsWith('/dashboard') },
         { to: '/notifications', label: 'Notifikasi', active: pathname.startsWith('/notifications') },
-        ...(user.role === 'maintainer' || user.role === 'admin'
+        ...(user.maintained_project_ids.length > 0 || user.role === 'admin'
           ? [{ to: '/maintainer', label: 'Maintainer', active: pathname.startsWith('/maintainer') }]
           : []),
         ...(user.role === 'admin'
@@ -87,7 +87,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
                       {user.initials}
                     </span>
                   )}
-                  @{user.login}
+                  {userHandle(user)}
                 </Link>
                 <button
                   type="button"
@@ -143,7 +143,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
                   }}
                   className="w-full rounded-lg border border-line py-2.5 text-center text-sm font-semibold text-ink"
                 >
-                  Keluar (@{user.login})
+                  Keluar ({userHandle(user)})
                 </button>
               ) : (
                 <Link

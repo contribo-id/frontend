@@ -11,17 +11,22 @@ import {
   PROJECT_CATEGORIES,
   type ProjectCategory,
 } from '../projects/types';
-import { api } from '../../lib/api';
+import ReportButton from '../../components/ReportButton';
+import type { AuthUser } from '../auth/types';
+import { api, ensureCsrfCookie, extractApiError } from '../../lib/api';
 import { Link } from '../../lib/router';
 import type { PublicPortfolio } from './types';
 
 interface Props {
   username: string;
   isOwner?: boolean;
+  /** Akun yang sedang melihat halaman (untuk tombol Laporkan). */
+  viewer?: AuthUser | null;
 }
 
 interface ApiPortfolioPayload {
   user: {
+    id?: number;
     github_login: string;
     name: string | null;
     avatar_url: string | null;
@@ -37,6 +42,7 @@ interface ApiPortfolioPayload {
     title: string;
     url: string;
     project: string;
+    project_slug?: string;
     category: ProjectCategory;
     merged_at: string | null;
     verified_by: string | null;
@@ -48,10 +54,12 @@ interface ApiPortfolioPayload {
     description?: string;
   }[];
   testimonials: {
+    id?: number;
     body: string;
     is_recommendation: boolean;
     mentor: string | null;
     project: string;
+    project_slug?: string;
     created_at: string;
   }[];
 }
@@ -98,7 +106,7 @@ function buildActivityWeeks(entries: { date: string; count: number }[]): number[
 function mapApiToPortfolio(
   data: ApiPortfolioPayload,
   heatmap: { date: string; count: number }[] = [],
-): PublicPortfolio & { avatar_url?: string | null } {
+): PublicPortfolio & { avatar_url?: string | null; user_id?: number } {
   const login = data.user.github_login;
   const name = data.user.name || login;
   return {
@@ -107,6 +115,7 @@ function mapApiToPortfolio(
     initials: makeInitials(name, login),
     avatar_color: 'bg-brand-600',
     avatar_url: data.user.avatar_url,
+    user_id: data.user.id,
     headline: 'Kontributor Open Source · Contribo',
     affiliation: 'Akun terhubung GitHub',
     areas: data.user.areas ?? [],
@@ -124,7 +133,7 @@ function mapApiToPortfolio(
       id: idx + 1,
       pr_number: idx + 1,
       title: c.title,
-      project_slug: c.project.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      project_slug: c.project_slug ?? c.project.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       project_name: c.project,
       repo_full_name: c.project,
       category: c.category,
@@ -136,11 +145,12 @@ function mapApiToPortfolio(
       github_pr_url: c.url,
     })),
     testimonials: (data.testimonials ?? []).map((t, idx) => ({
-      id: idx + 1,
+      // id negatif = respons lama tanpa id testimoni; jangan dipakai untuk aksi ke backend.
+      id: t.id ?? -(idx + 1),
       author_name: t.mentor ? `@${t.mentor}` : 'Maintainer',
       author_login: t.mentor ?? 'maintainer',
       project_name: t.project,
-      project_slug: t.project.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      project_slug: t.project_slug ?? t.project.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       is_recommendation: t.is_recommendation,
       body: t.body,
       created_at: formatDate(t.created_at),
@@ -153,12 +163,13 @@ function mapApiToPortfolio(
  * Data diambil dari `GET /api/v1/users/{login}/portfolio`; tidak ada profil contoh.
  * Kegagalan jaringan dibedakan dari 404 agar pengguna tidak mengira profilnya dihapus.
  */
-export default function PublicPortfolioPage({ username, isOwner = false }: Props) {
-  const [profile, setProfile] = useState<(PublicPortfolio & { avatar_url?: string | null }) | null>(null);
+export default function PublicPortfolioPage({ username, isOwner = false, viewer = null }: Props) {
+  const [profile, setProfile] = useState<(PublicPortfolio & { avatar_url?: string | null; user_id?: number }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [areaFilter, setAreaFilter] = useState<'all' | ProjectCategory>('all');
   const [copied, setCopied] = useState(false);
+  const [testimonialNotice, setTestimonialNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     let active = true;
@@ -204,6 +215,21 @@ export default function PublicPortfolioPage({ username, isOwner = false }: Props
       ? profile.verified_prs
       : profile.verified_prs.filter((pr) => pr.category === areaFilter);
   }, [profile, areaFilter]);
+
+  const hideTestimonial = async (testimonialId: number) => {
+    if (testimonialId <= 0) return;
+    if (!window.confirm('Sembunyikan testimoni ini dari portofolio publik?')) return;
+    try {
+      await ensureCsrfCookie();
+      await api.patch(`/api/v1/me/testimonials/${testimonialId}`, { hidden: true });
+      setProfile((prev) => prev
+        ? { ...prev, testimonials: prev.testimonials.filter((testimonial) => testimonial.id !== testimonialId) }
+        : prev);
+      setTestimonialNotice('Testimoni disembunyikan dari portofolio.');
+    } catch (err) {
+      setTestimonialNotice(extractApiError(err, 'Gagal menyembunyikan testimoni.'));
+    }
+  };
 
   if (loading) {
     return (
@@ -281,6 +307,11 @@ export default function PublicPortfolioPage({ username, isOwner = false }: Props
         </p>
         <p className="font-mono">Dapat diakses rekruter tanpa login</p>
       </div>
+      {!isOwner && (
+        <div className="mt-2">
+          <ReportButton user={viewer} targetType="user" targetId={profile.user_id} label="profil ini" />
+        </div>
+      )}
 
       {/* Header profil */}
       <section className="mt-4 rounded-2xl border border-line bg-white p-6 sm:p-8">
@@ -532,6 +563,9 @@ export default function PublicPortfolioPage({ username, isOwner = false }: Props
           {profile.testimonials.length > 0 && (
             <div className="rounded-2xl border border-line bg-white p-5">
               <h2 className="text-sm font-bold text-ink">Catatan maintainer</h2>
+              {testimonialNotice && (
+                <p className="mt-2 text-[11px] font-semibold text-slate-600" role="status">{testimonialNotice}</p>
+              )}
               <div className="mt-3 space-y-3">
                 {profile.testimonials.map((t) => (
                   <blockquote key={t.id} className="border-l-2 border-brand-500 pl-3.5 text-xs leading-relaxed text-slate-700">
@@ -539,6 +573,20 @@ export default function PublicPortfolioPage({ username, isOwner = false }: Props
                     <footer className="mt-2 text-[11px] text-slate-500">
                       <span className="font-semibold text-ink">{t.author_name}</span> · {t.project_name} ({t.created_at})
                     </footer>
+                    {!isOwner && (
+                      <div className="mt-2">
+                        <ReportButton user={viewer} targetType="testimonial" targetId={t.id > 0 ? t.id : undefined} label="testimoni ini" />
+                      </div>
+                    )}
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => hideTestimonial(t.id)}
+                        className="mt-2 text-[11px] font-semibold text-rose-700 hover:underline"
+                      >
+                        Sembunyikan testimoni
+                      </button>
+                    )}
                   </blockquote>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { AuthUser } from '../auth/types';
 import { ArrowRightIcon, GitHubIcon, IssueIcon } from '../landing/components/Icons';
 import { Link } from '../../lib/router';
@@ -11,6 +11,7 @@ import {
   type ProjectCategory,
   type ProjectRecord,
 } from './types';
+import { api } from '../../lib/api';
 
 interface Props {
   user: AuthUser | null;
@@ -33,6 +34,27 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
   const [category, setCategory] = useState<'all' | ProjectCategory>(initialCategory);
   const [difficulty, setDifficulty] = useState<'all' | DifficultyLevel>('all');
   const [onlyGoodFirst, setOnlyGoodFirst] = useState(false);
+  const [availableTags, setAvailableTags] = useState<string[]>([]);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .get<{ data?: { tags?: unknown } } | { tags?: unknown }>('/api/v1/filters')
+      .then((res) => {
+        const payload = 'data' in res.data && res.data.data && typeof res.data.data === 'object'
+          ? res.data.data
+          : res.data;
+        const raw = (payload as { tags?: unknown }).tags;
+        if (Array.isArray(raw)) {
+          setAvailableTags(
+            raw
+              .map((tag) => typeof tag === 'string' ? tag : typeof tag === 'object' && tag && 'name' in tag ? String((tag as { name: unknown }).name) : '')
+              .filter(Boolean),
+          );
+        }
+      })
+      .catch(() => setAvailableTags([]));
+  }, []);
 
   const activeProjects = useMemo(() => projects.filter((p) => p.is_active !== false), [projects]);
 
@@ -42,6 +64,7 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
       if (category !== 'all' && p.category !== category) return false;
       if (difficulty !== 'all' && p.difficulty !== difficulty) return false;
       if (onlyGoodFirst && (p.good_first_issue_count ?? 0) === 0) return false;
+      if (tagFilter && !p.tech_stack.some((tag) => tag.toLowerCase() === tagFilter.toLowerCase())) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -50,7 +73,7 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
         p.tech_stack.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [activeProjects, query, category, difficulty, onlyGoodFirst]);
+  }, [activeProjects, query, category, difficulty, onlyGoodFirst, tagFilter]);
 
   const countForCategory = (id: 'all' | ProjectCategory) =>
     id === 'all' ? activeProjects.length : activeProjects.filter((p) => p.category === id).length;
@@ -60,6 +83,7 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
     setCategory('all');
     setDifficulty('all');
     setOnlyGoodFirst(false);
+    setTagFilter(null);
   };
 
   return (
@@ -72,8 +96,7 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
             Temukan proyek dan issue pertamamu.
           </h1>
           <p className="mt-3 text-[16px] leading-relaxed text-slate-600">
-            Semua repositori berada di organisasi <span className="font-mono text-sm text-ink">github.com/contribo-id</span> dengan
-            label bidang, tingkat kesulitan, dan panduan kontribusi Bahasa Indonesia.
+            Jelajahi repositori open-source yang ditambahkan pemiliknya, lengkap dengan label bidang, tingkat kesulitan, dan panduan kontribusi.
           </p>
         </div>
 
@@ -162,6 +185,27 @@ export default function ProjectsCatalogPage({ user, projects, claimedIssueIds }:
             {filtered.length} proyek · data langsung dari API
           </span>
         </div>
+        {availableTags.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3" aria-label="Filter teknologi dari API">
+            <span className="mr-1 font-mono text-[11px] uppercase text-slate-400">Teknologi</span>
+            {availableTags.slice(0, 12).map((tag) => {
+              const on = tagFilter?.toLowerCase() === tag.toLowerCase();
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setTagFilter(on ? null : tag)}
+                  className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition ${
+                    on ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-line bg-white text-slate-600 hover:border-slate-400'
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Daftar kartu proyek */}

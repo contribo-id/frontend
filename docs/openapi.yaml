@@ -30,11 +30,44 @@ paths:
       responses:
         "204":
           description: "Berhasil tanpa isi"
+  "/api/v1/csrf-token":
+    get:
+      tags:
+        - "Sistem dan autentikasi"
+      summary: "Ambil token CSRF untuk frontend localhost"
+      description: "Hanya tersedia untuk origin localhost yang di-allowlist. Token disimpan di memori frontend dan dikirim melalui X-CSRF-TOKEN."
+      security: []
+      responses:
+        "200":
+          description: "Token CSRF; respons tidak boleh disimpan cache."
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  token:
+                    type: "string"
+                required:
+                  - "token"
+        "404":
+          description: "Origin bukan frontend localhost yang di-allowlist."
   "/auth/github/redirect":
     get:
       tags:
         - "Sistem dan autentikasi"
       summary: "Mulai login GitHub (buka di browser, bukan Postman)"
+      description: "frontend_url hanya dipakai jika cocok persis dengan origin yang di-allowlist; nilai lain diabaikan dan FRONTEND_URL digunakan."
+      parameters:
+        - name: "frontend_url"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Origin frontend lokal saat development."
       security: []
       responses:
         "302":
@@ -48,6 +81,40 @@ paths:
       responses:
         "302":
           description: "Redirect"
+  "/api/v1/admin/login":
+    post:
+      tags:
+        - "Sistem dan autentikasi"
+      summary: "Login admin dengan username dan password"
+      description: "Username adalah github_login akun admin. Hanya akun aktif yang sudah memiliki password. Login admin melalui GitHub OAuth ditolak."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                username:
+                  type: "string"
+                  maxLength: 39
+                password:
+                  type: "string"
+                  format: "password"
+              required:
+                - "username"
+                - "password"
+      responses:
+        "204":
+          description: "Berhasil; cookie sesi Sanctum dibuat dan diregenerasi."
+        "401":
+          description: "Username atau password admin salah."
+        "419":
+          description: "Cookie sesi atau CSRF tidak tersedia."
+        "422":
+          "$ref": "#/components/responses/E422"
+        "429":
+          "$ref": "#/components/responses/E429"
   "/logout":
     post:
       tags:
@@ -391,6 +458,71 @@ paths:
           description: "Berhasil"
         "422":
           "$ref": "#/components/responses/E422"
+    post:
+      tags:
+        - "Katalog"
+      summary: "Daftarkan project open-source"
+      description: "Perlu login dan onboarding. Hanya repositori GitHub publik, aktif, milik akun pengirim, dan belum terdaftar. Project langsung tampil; pengirim menjadi maintainer. Sinkronisasi issue/PR dimulai setelah pemilik memasang GitHub App."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                full_name:
+                  type: "string"
+                  maxLength: 140
+                  pattern: "^[A-Za-z0-9][A-Za-z0-9.-]*/[A-Za-z0-9._-]+$"
+                title:
+                  type: "string"
+                  maxLength: 120
+                summary:
+                  type: "string"
+                  maxLength: 300
+                category:
+                  type: "string"
+                  enum: ["web", "mobile", "uiux", "data-ai", "devops", "tools"]
+                difficulty:
+                  type: "string"
+                  enum: ["beginner", "intermediate", "advanced"]
+                estimated_effort_hours:
+                  type: "integer"
+                  nullable: true
+                  minimum: 1
+                  maximum: 1000
+                tech_stack:
+                  type: "array"
+                  nullable: true
+                  maxItems: 15
+                  items:
+                    type: "string"
+                    maxLength: 40
+              required:
+                - "full_name"
+                - "title"
+                - "summary"
+                - "category"
+                - "difficulty"
+            example:
+              full_name: "alice/open-source-app"
+              title: "Open Source App"
+              summary: "Aplikasi open source untuk komunitas."
+              category: "web"
+              difficulty: "beginner"
+              estimated_effort_hours: 4
+              tech_stack: ["Laravel", "PHP"]
+      responses:
+        "201":
+          description: "Project dibuat dan langsung tersedia di katalog"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "422":
+          "$ref": "#/components/responses/E422"
+        "429":
+          "$ref": "#/components/responses/E429"
   "/api/v1/projects/{project}":
     get:
       tags:
@@ -407,9 +539,64 @@ paths:
           example: "backend"
       responses:
         "200":
-          description: "Berhasil"
+          description: "Detail project, termasuk status koneksi GitHub dan apakah pengguna saat ini dapat menghubungkan app."
         "404":
           "$ref": "#/components/responses/E404"
+  "/api/v1/projects/{project}/github/install":
+    get:
+      tags:
+        - "Katalog"
+      summary: "Mulai pemasangan GitHub App"
+      description: "Perlu login sebagai maintainer dengan akun yang memiliki repo. Redirect ke halaman instalasi GitHub App."
+      parameters:
+        - name: "project"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "302":
+          description: "Redirect ke GitHub untuk memilih repositori."
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "409":
+          description: "GitHub App sudah terhubung."
+  "/api/v1/github/app-install/callback":
+    get:
+      tags:
+        - "Sistem dan autentikasi"
+      summary: "Callback pemasangan GitHub App"
+      description: "Dipanggil GitHub setelah pemilik memasang app. State sekali pakai mengikat callback ke project dan pengguna."
+      security: []
+      parameters:
+        - name: "installation_id"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+        - name: "setup_action"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            enum: ["install", "update"]
+        - name: "state"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            minLength: 64
+            maxLength: 64
+      responses:
+        "302":
+          description: "Redirect kembali ke halaman project setelah verifikasi dan sinkronisasi dijadwalkan."
+        "403":
+          "$ref": "#/components/responses/E403"
+        "422":
+          "$ref": "#/components/responses/E422"
   "/api/v1/projects/{project}/issues":
     get:
       tags:
@@ -2050,6 +2237,45 @@ paths:
           "$ref": "#/components/responses/E404"
         "422":
           "$ref": "#/components/responses/E422"
+  "/api/v1/admin/overview":
+    get:
+      tags:
+        - "Admin"
+      summary: "Ringkasan pemantauan pengguna"
+      description: "Perlu login sebagai admin."
+      responses:
+        "200":
+          description: "Jumlah total user, user biasa, admin, onboarding, suspend, dan user baru 30 hari terakhir."
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+  "/api/v1/admin/users":
+    get:
+      tags:
+        - "Admin"
+      summary: "Daftar pengguna"
+      description: "Perlu login sebagai admin. Data tidak mencakup alamat email."
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+        - name: "per_page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            default: 20
+      responses:
+        "200":
+          description: "Daftar pengguna terpaginasikan."
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
   "/api/v1/admin/users/{user}":
     patch:
       tags:

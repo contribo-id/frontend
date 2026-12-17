@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { AuthUser } from '../../auth/types';
 import { ForumIcon } from '../../landing/components/Icons';
-import { api, ensureCsrfCookie, extractApiError } from '../../../lib/api';
+import { api, fetchAllPages, ensureCsrfCookie, extractApiError } from '../../../lib/api';
 import { Link } from '../../../lib/router';
 
 interface ReplyItem {
   id: number;
+  /** Kedalaman balasan bertingkat (0 = langsung ke thread). */
+  depth: number;
   author: string;
   role?: string;
   body: string;
@@ -45,18 +47,19 @@ function formatDate(iso: string | null): string {
 
 function flattenReplies(nodes: ApiReplyNode[]): ReplyItem[] {
   const out: ReplyItem[] = [];
-  const walk = (list: ApiReplyNode[]) => {
+  const walk = (list: ApiReplyNode[], depth: number) => {
     for (const r of list) {
       out.push({
         id: r.id,
+        depth,
         author: r.hidden ? 'tersembunyi' : (r.author ?? 'pengguna'),
         body: r.hidden ? '[Balasan disembunyikan moderator]' : (r.body ?? ''),
         time: formatDate(r.created_at),
       });
-      if (r.replies?.length) walk(r.replies);
+      if (r.replies?.length) walk(r.replies, depth + 1);
     }
   };
-  walk(nodes);
+  walk(nodes, 0);
   return out;
 }
 
@@ -77,6 +80,8 @@ export default function ProjectForumTab({ slug, isLive, user }: Props) {
   const [newTitle, setNewTitle] = useState('');
   const [newBody, setNewBody] = useState('');
   const [replyText, setReplyText] = useState('');
+  /** Balasan yang sedang dibalas (mengirim `parent_id`); null = membalas thread langsung. */
+  const [replyTo, setReplyTo] = useState<ReplyItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // State laporan konten (`POST /api/v1/reports`)
@@ -97,10 +102,8 @@ export default function ProjectForumTab({ slug, isLive, user }: Props) {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get<{
-        data: { id: number; title: string; author: string | null; is_locked: boolean; reply_count: number; last_activity_at: string | null }[];
-      }>(`/api/v1/projects/${encodeURIComponent(slug)}/threads`);
-      const list: ThreadSummary[] = (res.data.data ?? []).map((t) => ({
+      const { rows: threadRows } = await fetchAllPages<{ id: number; title: string; author: string | null; is_locked: boolean; reply_count: number; last_activity_at: string | null }>(`/api/v1/projects/${encodeURIComponent(slug)}/threads`);
+      const list: ThreadSummary[] = threadRows.map((t) => ({
         id: t.id,
         title: t.title,
         author: t.author ?? 'pengguna',
@@ -185,8 +188,9 @@ export default function ProjectForumTab({ slug, isLive, user }: Props) {
     setSubmitting(true);
     try {
       await ensureCsrfCookie();
-      await api.post(`/api/v1/threads/${activeThread.id}/replies`, { body });
+      await api.post(`/api/v1/threads/${activeThread.id}/replies`, { body, ...(replyTo ? { parent_id: replyTo.id } : {}) });
       setReplyText('');
+      setReplyTo(null);
       const detail = await api.get<{ data: { body: string; replies: ApiReplyNode[] } }>(`/api/v1/threads/${activeThread.id}`);
       setReplies(flattenReplies(detail.data.data.replies ?? []));
       setThreads((prev) =>
@@ -410,7 +414,7 @@ export default function ProjectForumTab({ slug, isLive, user }: Props) {
                 {replies.length > 0 && (
                   <ul className="mt-5 space-y-4 border-t border-line pt-4">
                     {replies.map((r) => (
-                      <li key={r.id} className="border-l-2 border-line pl-3.5">
+                      <li key={r.id} className="border-l-2 border-line pl-3.5" style={{ marginLeft: Math.min(r.depth, 4) * 16 }}>
                         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                           <p>
                             <span className="font-semibold text-ink">@{r.author}</span>
@@ -428,6 +432,15 @@ export default function ProjectForumTab({ slug, isLive, user }: Props) {
                           )}
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{r.body}</p>
+                        {user && !activeThread.is_locked && (
+                          <button
+                            type="button"
+                            onClick={() => setReplyTo(r)}
+                            className="mt-1 text-[11px] font-semibold text-brand-700 hover:underline"
+                          >
+                            Balas
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -439,6 +452,16 @@ export default function ProjectForumTab({ slug, isLive, user }: Props) {
                   </p>
                 ) : user ? (
                   <form onSubmit={handleReply} className="mt-5 flex gap-2 border-t border-line pt-4">
+                    {replyTo && (
+                      <button
+                        type="button"
+                        onClick={() => setReplyTo(null)}
+                        title="Batal membalas, kirim sebagai balasan thread"
+                        className="shrink-0 rounded-lg border border-line px-2.5 py-2 text-[11px] font-semibold text-slate-600 hover:border-slate-400"
+                      >
+                        @{replyTo.author} ✕
+                      </button>
+                    )}
                     <input
                       type="text"
                       value={replyText}
